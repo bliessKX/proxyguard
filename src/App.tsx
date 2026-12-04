@@ -36,7 +36,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyTimerRef = useRef<number | null>(null);
-  const [appVersion, setAppVersion] = useState("0.5.2");
+  const [appVersion, setAppVersion] = useState("0.5.3");
   const [update, setUpdate] = useState<UpdateView>({ phase: "idle" });
   const updateRef = useRef<Awaited<ReturnType<typeof check>> | null>(null);
   const autoUpdateRef = useRef(autoUpdate);

@@ -67,11 +67,11 @@ ProxyGuard là một daemon máy tính để bàn Windows. Nó liên tục phát
 
 ### 1. Cài đặt
 
-Tải xuống `ProxyGuard_0.5.2_x64-setup.exe` từ [Bản phát hành](https://github.com/bliessKX/proxyguard/releases/latest) và chạy nó, nhấp vào "Có" trong cửa sổ bật lên UAC. Đây là ủy quyền quản trị viên duy nhất cần thiết để viết các quy tắc tường lửa và đăng ký các tác vụ theo lịch trình tự động bắt đầu.
+Tải xuống `ProxyGuard_0.5.3_x64-setup.exe` từ [Bản phát hành](https://github.com/bliessKX/proxyguard/releases/latest) và chạy nó, nhấp vào "Có" trong cửa sổ bật lên UAC. Đây là ủy quyền quản trị viên duy nhất cần thiết để viết các quy tắc tường lửa và đăng ký các tác vụ theo lịch trình tự động bắt đầu.
 
 Sau khi cài đặt hoàn tất, quy trình daemon sẽ tự động chạy và biểu tượng trên khay sẽ tồn tại vĩnh viễn.
 
-> Người dùng đã cài đặt 0.5.0: 0.5.0 **không có trình cập nhật tích hợp**, vui lòng cài đặt thủ công 0.5.2 một lần và sau đó nó sẽ tự động cập nhật. Gỡ bản cũ ra sẽ không bị mất cấu hình (`guard.json` nằm trong AppData).
+> Người dùng đã cài đặt 0.5.0: 0.5.0 **không có trình cập nhật tích hợp**, vui lòng cài đặt thủ công 0.5.3 một lần và sau đó nó sẽ tự động cập nhật. Gỡ bản cũ ra sẽ không bị mất cấu hình (`guard.json` nằm trong AppData).
 
 ### 2. Đặt quốc gia xuất khẩu được phép
 
@@ -170,7 +170,7 @@ npm run desktop:build
 <details>
 <summary>0.5.0 có thể tự động được nâng cấp lên 0.5.2 không?</summary>
 
-Số 0.5.0 không có trình cập nhật tích hợp. Vui lòng cài đặt thủ công 0.5.2 một lần và nó sẽ tự động kiểm tra các bản cập nhật sau đó. Các phiên bản bắt đầu từ 0.5.2 hỗ trợ cập nhật tự động.
+Số 0.5.0 không có trình cập nhật tích hợp. Vui lòng cài đặt thủ công 0.5.3 một lần và nó sẽ tự động kiểm tra các bản cập nhật sau đó. Các phiên bản bắt đầu từ 0.5.2 hỗ trợ cập nhật tự động.
 
 </details>
 

@@ -63,7 +63,7 @@ ProxyGuard Windows ke liye ek background daemon hai. Har 5 second mein public IP
 
 ### 1. Install
 
-Releases se ProxyGuard_0.5.2_x64-setup.exe download karein aur UAC par "Yes" dabayein. Yehi ek hi baar admin permission hai.
+Releases se ProxyGuard_0.5.3_x64-setup.exe download karein aur UAC par "Yes" dabayein. Yehi ek hi baar admin permission hai.
 
 ### 2. Allowed country
 
@@ -105,7 +105,7 @@ Source: github.com/bliessKX/proxyguard/releases/latest/download/latest.json. Ins
 <details>
 <summary>Kya 0.5.0 se upgrade ho sakta hai?</summary>
 
-Nahi. 0.5.0 mein updater nahi; 0.5.2 ek baar manually install karein.
+Nahi. 0.5.0 mein updater nahi; 0.5.3 ek baar manually install karein.
 
 </details>
 

@@ -67,11 +67,11 @@ ProxyGuard bir Windows masaüstü arka plan programıdır. Yerel genel ağ ihrac
 
 ### 1. Kurulum
 
-`ProxyGuard_0.5.2_x64-setup.exe`'i [Releases](https://github.com/bliessKX/proxyguard/releases/latest) adresinden indirin ve çalıştırın, UAC açılır penceresinde "Evet"e tıklayın. Bu, güvenlik duvarı kurallarını yazmak ve otomatik olarak başlatılan zamanlanmış görevleri kaydetmek için gereken tek yönetici yetkisidir.
+`ProxyGuard_0.5.3_x64-setup.exe`'i [Releases](https://github.com/bliessKX/proxyguard/releases/latest) adresinden indirin ve çalıştırın, UAC açılır penceresinde "Evet"e tıklayın. Bu, güvenlik duvarı kurallarını yazmak ve otomatik olarak başlatılan zamanlanmış görevleri kaydetmek için gereken tek yönetici yetkisidir.
 
 Kurulum tamamlandıktan sonra daemon işlemi otomatik olarak çalışır ve tepsi simgesi kalıcı olur.
 
-> 0.5.0: 0.5.0 sürümünü yüklemiş olan kullanıcılar **yerleşik güncelleyiciye sahip değildir**, lütfen 0.5.2'i bir kez manuel olarak yükleyin, ardından otomatik olarak güncellenecektir. Eski sürümün kaldırılması yapılandırmayı kaybetmez (`guard.json`, AppData'da bulunur).
+> 0.5.0: 0.5.0 sürümünü yüklemiş olan kullanıcılar **yerleşik güncelleyiciye sahip değildir**, lütfen 0.5.3'i bir kez manuel olarak yükleyin, ardından otomatik olarak güncellenecektir. Eski sürümün kaldırılması yapılandırmayı kaybetmez (`guard.json`, AppData'da bulunur).
 
 ### 2. İzin verilen ihracat ülkelerini ayarlayın
 

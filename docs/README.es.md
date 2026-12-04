@@ -67,11 +67,11 @@ ProxyGuard es un demonio de escritorio de Windows. Detecta continuamente el paí
 
 ### 1. Instalación
 
-Descargue `ProxyGuard_0.5.2_x64-setup.exe` de [Versiones] (https://github.com/bliessKX/proxyguard/releases/latest) y ejecútelo, haga clic en "Sí" en la ventana emergente de UAC. Esta es la única autorización de administrador necesaria para escribir reglas de firewall y registrar tareas programadas de inicio automático.
+Descargue `ProxyGuard_0.5.3_x64-setup.exe` de [Versiones] (https://github.com/bliessKX/proxyguard/releases/latest) y ejecútelo, haga clic en "Sí" en la ventana emergente de UAC. Esta es la única autorización de administrador necesaria para escribir reglas de firewall y registrar tareas programadas de inicio automático.
 
 Una vez completada la instalación, el proceso del demonio se ejecuta automáticamente y el icono de la bandeja es permanente.
 
-> Usuarios que han instalado 0.5.0: 0.5.0 **no tiene un actualizador incorporado**, instalen 0.5.2 manualmente una vez y luego se actualizará automáticamente. Al desinstalar la versión anterior no se perderá la configuración (`guard.json` se encuentra en AppData).
+> Usuarios que han instalado 0.5.0: 0.5.0 **no tiene un actualizador incorporado**, instalen 0.5.3 manualmente una vez y luego se actualizará automáticamente. Al desinstalar la versión anterior no se perderá la configuración (`guard.json` se encuentra en AppData).
 
 ### 2. Establecer países de exportación permitidos
 
@@ -162,7 +162,7 @@ XXCÓDIGO1XX
 <details>
 <summary>¿Se puede actualizar 0.5.0 automáticamente a 0.5.2?</summary>
 
-No. 0.5.0 no tiene un actualizador incorporado. Instale 0.5.2 manualmente una vez y buscará actualizaciones automáticamente a partir de entonces. Las versiones a partir de 0.5.2 admiten actualizaciones automáticas.
+No. 0.5.0 no tiene un actualizador incorporado. Instale 0.5.3 manualmente una vez y buscará actualizaciones automáticamente a partir de entonces. Las versiones a partir de 0.5.2 admiten actualizaciones automáticas.
 
 </details>
 

@@ -47,7 +47,7 @@
 
 ProxyGuard is a Windows desktop daemon. It continuously detects the local public network egress country. Once it finds that the egress is not within the allowed range (usually due to VPN disconnection or detection failure), it immediately writes Windows Firewall outbound blocking rules for the specified target program and pops up a prompt; after the egress is restored, the rules are automatically revoked and the program is reconnected to the Internet.
 
-`codex.exe` and `claude.exe` are protected by default. Starting from 0.5.0, any `.exe` can be added and "time zone consistency startup" is provided; starting from 0.5.1, signed automatic updates are supported; from 0.5.2, the interface language and automatic install can be configured in Settings.
+`codex.exe` and `claude.exe` are protected by default. Starting from 0.5.0, any `.exe` can be added and "time zone consistency startup" is provided; starting from 0.5.1, signed automatic updates are supported; from 0.5.2, the interface language and automatic install can be configured in Settings; from 0.5.3, the allowed egress country list covers 149 countries and regions.
 
 > [!IMPORTANT]
 > This is a **program-level** fail-closed guardrail, not a zero-leakage kernel-level switch. The detection interval is 5 seconds, rule writing takes time, and established connections may not be interrupted immediately. Please read known boundaries before use.
@@ -67,11 +67,11 @@ ProxyGuard is a Windows desktop daemon. It continuously detects the local public
 
 ### 1. Installation
 
-Download `ProxyGuard_0.5.2_x64-setup.exe` from [Releases](https://github.com/bliessKX/proxyguard/releases/latest) and run it, click "Yes" in the UAC pop-up window. This is the only administrator authorization required to write firewall rules and register auto-start scheduled tasks.
+Download `ProxyGuard_0.5.3_x64-setup.exe` from [Releases](https://github.com/bliessKX/proxyguard/releases/latest) and run it, click "Yes" in the UAC pop-up window. This is the only administrator authorization required to write firewall rules and register auto-start scheduled tasks.
 
 After the installation is completed, the daemon process runs automatically and the tray icon is permanent.
 
-> Users who have installed 0.5.0: 0.5.0 **does not have a built-in updater**, please install 0.5.2 manually once, and then it will automatically update. Uninstalling the old version will not lose the configuration (`guard.json` is located in AppData).
+> Users who have installed 0.5.0: 0.5.0 **does not have a built-in updater**, please install 0.5.3 manually once, and then it will automatically update. Uninstalling the old version will not lose the configuration (`guard.json` is located in AppData).
 
 ### 2. Set allowed egress countries
 
@@ -127,7 +127,7 @@ The maintainer releases a new version: synchronously modify the three version nu
 
 ## Documentation
 
-- [Update History (CHANGELOG)](../CHANGELOG.md) — The full text of the original README, recording the detailed description and changes of each version of 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1 / 0.5.2
+- [Update History (CHANGELOG)](../CHANGELOG.md) — The full text of the original README, recording the detailed description and changes of each version of 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1 / 0.5.2 / 0.5.3
 - [Multi-language document](README.md) — Translation in 23 languages including English, Traditional Chinese, and Japanese
 - Build from source
 - known boundaries
@@ -175,7 +175,7 @@ npm run desktop:build
 <details>
 <summary>Can 0.5.0 be upgraded automatically?</summary>
 
-No. 0.5.0 does not have a built-in updater. Please install 0.5.2 manually once and it will automatically check for updates thereafter. Automatic updates have been supported since 0.5.1.
+No. 0.5.0 does not have a built-in updater. Please install 0.5.3 manually once and it will automatically check for updates thereafter. Automatic updates have been supported since 0.5.1.
 
 </details>
 

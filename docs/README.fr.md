@@ -67,11 +67,11 @@ ProxyGuard est un démon de bureau Windows. Il détecte en permanence le pays d'
 
 ### 1.Installation
 
-Téléchargez `ProxyGuard_0.5.2_x64-setup.exe` depuis [Releases](https://github.com/bliessKX/proxyguard/releases/latest) et exécutez-le, cliquez sur « Oui » dans la fenêtre contextuelle UAC. Il s'agit de la seule autorisation d'administrateur requise pour écrire des règles de pare-feu et enregistrer les tâches planifiées à démarrage automatique.
+Téléchargez `ProxyGuard_0.5.3_x64-setup.exe` depuis [Releases](https://github.com/bliessKX/proxyguard/releases/latest) et exécutez-le, cliquez sur « Oui » dans la fenêtre contextuelle UAC. Il s'agit de la seule autorisation d'administrateur requise pour écrire des règles de pare-feu et enregistrer les tâches planifiées à démarrage automatique.
 
 Une fois l'installation terminée, le processus démon s'exécute automatiquement et l'icône de la barre d'état est permanente.
 
-> Utilisateurs qui ont installé la version 0.5.0 : 0.5.0 **n'a pas de programme de mise à jour intégré**, veuillez installer la version 0.5.2 manuellement une fois, puis elle sera automatiquement mise à jour. La désinstallation de l'ancienne version ne perdra pas la configuration (`guard.json` se trouve dans AppData).
+> Utilisateurs qui ont installé la version 0.5.0 : 0.5.0 **n'a pas de programme de mise à jour intégré**, veuillez installer la version 0.5.3 manuellement une fois, puis elle sera automatiquement mise à jour. La désinstallation de l'ancienne version ne perdra pas la configuration (`guard.json` se trouve dans AppData).
 
 ### 2. Définir les pays d'exportation autorisés
 
@@ -170,7 +170,7 @@ npm run desktop:build
 <details>
 <summary>0.5.0 peut-il être automatiquement mis à niveau vers la version 0.5.2 ?</summary>
 
-Le numéro 0.5.0 n’a pas de programme de mise à jour intégré. Veuillez installer la version 0.5.2 manuellement une fois et il vérifiera automatiquement les mises à jour par la suite. Les versions à partir de 0.5.2 prennent en charge les mises à jour automatiques.
+Le numéro 0.5.0 n’a pas de programme de mise à jour intégré. Veuillez installer la version 0.5.3 manuellement une fois et il vérifiera automatiquement les mises à jour par la suite. Les versions à partir de 0.5.2 prennent en charge les mises à jour automatiques.
 
 </details>
 

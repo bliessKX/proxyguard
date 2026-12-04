@@ -601,7 +601,7 @@ export function Dashboard({
         </div>
         <div className="top-actions">
           <button
-            className="btn btn-small"
+            className="btn"
             type="button"
             onClick={() => setSettingsOpen(true)}
             disabled={updateBusy}

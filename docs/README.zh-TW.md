@@ -67,11 +67,11 @@ ProxyGuard 是一款 Windows 桌面守護程式。它持續偵測本機公網出
 
 ### 1. 安裝
 
-從 [Releases](https://github.com/bliessKX/proxyguard/releases/latest) 下載 `ProxyGuard_0.5.2_x64-setup.exe` 並運行，在 UAC 彈跳窗中點」是」。這是唯一需要的管理員授權，用於寫入防火牆規則並註冊開機自啟動計劃任務。
+從 [Releases](https://github.com/bliessKX/proxyguard/releases/latest) 下載 `ProxyGuard_0.5.3_x64-setup.exe` 並運行，在 UAC 彈跳窗中點」是」。這是唯一需要的管理員授權，用於寫入防火牆規則並註冊開機自啟動計劃任務。
 
 安裝完成後守護程式自動運行，托盤圖示常駐。
 
-> 已安裝 0.5.0 的使用者：0.5.0 **沒有內建更新器**，請手動安裝一次 0.5.2，之後即可自動更新。卸載舊版不會遺失配置（`guard.json` 位於 AppData）。
+> 已安裝 0.5.0 的使用者：0.5.0 **沒有內建更新器**，請手動安裝一次 0.5.3，之後即可自動更新。卸載舊版不會遺失配置（`guard.json` 位於 AppData）。
 
 ### 2. 設定允許的出口國家
 
@@ -170,7 +170,7 @@ npm run desktop:build
 <details>
 <summary>0.5.0 能自動升級到 0.5.2 嗎？</summary>
 
-不能。 0.5.0 沒有內建更新器。請手動安裝一次 0.5.2，此後即可自動檢查更新。從 0.5.2 起的版本皆支援自動更新。
+不能。 0.5.0 沒有內建更新器。請手動安裝一次 0.5.3，此後即可自動檢查更新。從 0.5.2 起的版本皆支援自動更新。
 
 </details>
 

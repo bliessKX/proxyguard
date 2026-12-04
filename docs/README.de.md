@@ -67,11 +67,11 @@ ProxyGuard ist ein Windows-Desktop-Daemon. Es erkennt kontinuierlich das Exportl
 
 ### 1. Installation
 
-Laden Sie `ProxyGuard_0.5.2_x64-setup.exe` von [Releases] (https://github.com/bliessKX/proxyguard/releases/latest) herunter und führen Sie es aus. Klicken Sie im UAC-Popup-Fenster auf „Ja“. Dies ist die einzige Administratorberechtigung, die zum Schreiben von Firewall-Regeln und zum Registrieren geplanter Autostart-Aufgaben erforderlich ist.
+Laden Sie `ProxyGuard_0.5.3_x64-setup.exe` von [Releases] (https://github.com/bliessKX/proxyguard/releases/latest) herunter und führen Sie es aus. Klicken Sie im UAC-Popup-Fenster auf „Ja“. Dies ist die einzige Administratorberechtigung, die zum Schreiben von Firewall-Regeln und zum Registrieren geplanter Autostart-Aufgaben erforderlich ist.
 
 Nach Abschluss der Installation wird der Daemon-Prozess automatisch ausgeführt und das Taskleistensymbol bleibt dauerhaft.
 
-> Benutzer, die 0.5.0 installiert haben: 0.5.0 **verfügt nicht über einen integrierten Updater**, installieren Sie 0.5.2 bitte einmal manuell, dann wird es automatisch aktualisiert. Durch die Deinstallation der alten Version geht die Konfiguration nicht verloren (`guard.json` befindet sich in AppData).
+> Benutzer, die 0.5.0 installiert haben: 0.5.0 **verfügt nicht über einen integrierten Updater**, installieren Sie 0.5.3 bitte einmal manuell, dann wird es automatisch aktualisiert. Durch die Deinstallation der alten Version geht die Konfiguration nicht verloren (`guard.json` befindet sich in AppData).
 
 ### 2. Erlaubte Exportländer festlegen
 
@@ -170,7 +170,7 @@ npm run desktop:build
 <details>
 <summary>Kann 0.5.0 automatisch auf 0.5.2 aktualisiert werden?</summary>
 
-Nein. 0.5.0 verfügt nicht über einen integrierten Updater. Bitte installieren Sie 0.5.2 einmal manuell. Danach wird automatisch nach Updates gesucht. Versionen ab 0.5.2 unterstützen automatische Updates.
+Nein. 0.5.0 verfügt nicht über einen integrierten Updater. Bitte installieren Sie 0.5.3 einmal manuell. Danach wird automatisch nach Updates gesucht. Versionen ab 0.5.2 unterstützen automatische Updates.
 
 </details>
 

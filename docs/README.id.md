@@ -67,11 +67,11 @@ ProxyGuard adalah daemon desktop Windows. Ini terus mendeteksi negara pengekspor
 
 ### 1. Instalasi
 
-Unduh `ProxyGuard_0.5.2_x64-setup.exe` dari [Rilis](https://github.com/bliessKX/proxyguard/releases/latest) dan jalankan, klik "Ya" di jendela pop-up UAC. Ini adalah satu-satunya otorisasi administrator yang diperlukan untuk menulis aturan firewall dan mendaftarkan tugas terjadwal yang dimulai secara otomatis.
+Unduh `ProxyGuard_0.5.3_x64-setup.exe` dari [Rilis](https://github.com/bliessKX/proxyguard/releases/latest) dan jalankan, klik "Ya" di jendela pop-up UAC. Ini adalah satu-satunya otorisasi administrator yang diperlukan untuk menulis aturan firewall dan mendaftarkan tugas terjadwal yang dimulai secara otomatis.
 
 Setelah instalasi selesai, proses daemon berjalan secara otomatis dan icon tray bersifat permanen.
 
-> Pengguna yang telah menginstal 0.5.0: 0.5.0 **tidak memiliki pembaru bawaan**, silakan instal 0.5.2 secara manual satu kali, dan kemudian akan diperbarui secara otomatis. Menghapus instalasi versi lama tidak akan kehilangan konfigurasi (`guard.json` terletak di AppData).
+> Pengguna yang telah menginstal 0.5.0: 0.5.0 **tidak memiliki pembaru bawaan**, silakan instal 0.5.3 secara manual satu kali, dan kemudian akan diperbarui secara otomatis. Menghapus instalasi versi lama tidak akan kehilangan konfigurasi (`guard.json` terletak di AppData).
 
 ### 2. Tetapkan negara ekspor yang diizinkan
 

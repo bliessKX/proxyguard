@@ -67,11 +67,11 @@ ProxyGuard è un demone desktop di Windows. Rileva continuamente il paese di esp
 
 ### 1. Installazione
 
-Scarica `ProxyGuard_0.5.2_x64-setup.exe` da [Releases](https://github.com/bliessKX/proxyguard/releases/latest) ed eseguilo, fai clic su "Sì" nella finestra pop-up UAC. Questa è l'unica autorizzazione di amministratore richiesta per scrivere regole firewall e registrare attività pianificate con avvio automatico.
+Scarica `ProxyGuard_0.5.3_x64-setup.exe` da [Releases](https://github.com/bliessKX/proxyguard/releases/latest) ed eseguilo, fai clic su "Sì" nella finestra pop-up UAC. Questa è l'unica autorizzazione di amministratore richiesta per scrivere regole firewall e registrare attività pianificate con avvio automatico.
 
 Una volta completata l'installazione, il processo del demone viene eseguito automaticamente e l'icona nella barra delle applicazioni è permanente.
 
-> Utenti che hanno installato la versione 0.5.0: 0.5.0 **non dispone di un programma di aggiornamento integrato**, installare manualmente la versione 0.5.2 una volta, quindi si aggiornerà automaticamente. Disinstallando la vecchia versione non si perderà la configurazione (`guard.json` si trova in AppData).
+> Utenti che hanno installato la versione 0.5.0: 0.5.0 **non dispone di un programma di aggiornamento integrato**, installare manualmente la versione 0.5.3 una volta, quindi si aggiornerà automaticamente. Disinstallando la vecchia versione non si perderà la configurazione (`guard.json` si trova in AppData).
 
 ### 2. Imposta i paesi di esportazione consentiti
 
@@ -162,7 +162,7 @@ XXCODICE1XX
 <details>
 <summary>È possibile aggiornare automaticamente 0.5.0 alla versione 0.5.2?</summary>
 
-No. 0.5.0 non dispone di un aggiornamento integrato. Installare manualmente la versione 0.5.2 una volta e successivamente controllerà automaticamente la presenza di aggiornamenti. Le versioni a partire dalla 0.5.2 supportano gli aggiornamenti automatici.
+No. 0.5.0 non dispone di un aggiornamento integrato. Installare manualmente la versione 0.5.3 una volta e successivamente controllerà automaticamente la presenza di aggiornamenti. Le versioni a partire dalla 0.5.2 supportano gli aggiornamenti automatici.
 
 </details>
 

@@ -67,11 +67,11 @@ ProxyGuard é um daemon de desktop do Windows. Ele detecta continuamente o país
 
 ### 1. Instalação
 
-Baixe `ProxyGuard_0.5.2_x64-setup.exe` de [Releases](https://github.com/bliessKX/proxyguard/releases/latest) e execute-o, clique em "Sim" na janela pop-up do UAC. Esta é a única autorização de administrador necessária para escrever regras de firewall e registrar tarefas agendadas de início automático.
+Baixe `ProxyGuard_0.5.3_x64-setup.exe` de [Releases](https://github.com/bliessKX/proxyguard/releases/latest) e execute-o, clique em "Sim" na janela pop-up do UAC. Esta é a única autorização de administrador necessária para escrever regras de firewall e registrar tarefas agendadas de início automático.
 
 Após a conclusão da instalação, o processo daemon é executado automaticamente e o ícone da bandeja é permanente.
 
-> Usuários que instalaram 0.5.0: 0.5.0 **não possui um atualizador integrado**, instale 0.5.2 manualmente uma vez e então ele será atualizado automaticamente. Desinstalar a versão antiga não perderá a configuração (`guard.json` está localizado em AppData).
+> Usuários que instalaram 0.5.0: 0.5.0 **não possui um atualizador integrado**, instale 0.5.3 manualmente uma vez e então ele será atualizado automaticamente. Desinstalar a versão antiga não perderá a configuração (`guard.json` está localizado em AppData).
 
 ### 2. Definir países de exportação permitidos
 
@@ -170,7 +170,7 @@ npm run desktop:build
 <details>
 <summary>O 0.5.0 pode ser atualizado automaticamente para 0.5.2?</summary>
 
-Não. 0.5.0 não possui um atualizador integrado. Instale o 0.5.2 manualmente uma vez e ele verificará automaticamente se há atualizações a partir de então. Versões a partir de 0.5.2 suportam atualizações automáticas.
+Não. 0.5.0 não possui um atualizador integrado. Instale o 0.5.3 manualmente uma vez e ele verificará automaticamente se há atualizações a partir de então. Versões a partir de 0.5.2 suportam atualizações automáticas.
 
 </details>
 

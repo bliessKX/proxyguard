@@ -63,7 +63,7 @@ ProxyGuard este un serviciu de fundal Windows care verifică țara IP-ului publi
 
 ### 1. Instalare
 
-Descarcă ProxyGuard_0.5.2_x64-setup.exe de pe Releases și confirmă UAC. Aceasta este singura autorizare de administrator.
+Descarcă ProxyGuard_0.5.3_x64-setup.exe de pe Releases și confirmă UAC. Aceasta este singura autorizare de administrator.
 
 ### 2. Țara permisă
 
@@ -105,7 +105,7 @@ Sursa: github.com/bliessKX/proxyguard/releases/latest/download/latest.json. Inst
 <details>
 <summary>Pot actualiza de la 0.5.0?</summary>
 
-Nu. 0.5.0 nu are actualizator; instalează 0.5.2 manual o dată.
+Nu. 0.5.0 nu are actualizator; instalează 0.5.3 manual o dată.
 
 </details>
 
