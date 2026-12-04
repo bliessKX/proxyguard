@@ -149,6 +149,44 @@ body {
   background: color-mix(in srgb, var(--coral) 12%, transparent);
 }
 
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.update-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raise);
+  font-size: 13px;
+}
+.update-strip[data-tone="ok"] {
+  border-color: color-mix(in srgb, var(--mint) 55%, var(--line));
+  background: color-mix(in srgb, var(--mint) 10%, var(--raise));
+}
+.update-strip[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--line));
+}
+.update-strip[data-tone="error"] {
+  border-color: color-mix(in srgb, var(--coral) 55%, var(--line));
+  background: color-mix(in srgb, var(--coral) 10%, var(--raise));
+}
+.update-notes {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.update-strip > .btn { margin-left: auto; }
+
 /* ---------- hero ---------- */
 
 .hero {

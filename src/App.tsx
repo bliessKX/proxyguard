@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { check } from "@tauri-apps/plugin-updater";
 import { Dashboard } from "./Dashboard";
-import type { GuardStatus, TargetActions, TargetProcess } from "./types";
+import type { GuardStatus, TargetActions, TargetProcess, UpdateView } from "./types";
 
 // Tauri injects __TAURI_INTERNALS__ only inside the desktop window.
 const IN_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -12,12 +14,71 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyTimerRef = useRef<number | null>(null);
+  const [appVersion, setAppVersion] = useState("0.5.0");
+  const [update, setUpdate] = useState<UpdateView>({ phase: "idle" });
+  const updateRef = useRef<Awaited<ReturnType<typeof check>> | null>(null);
+
+  const checkForUpdate = useCallback(async (manual: boolean) => {
+    if (!IN_TAURI) return;
+    if (manual) setUpdate({ phase: "checking" });
+    try {
+      if (updateRef.current) {
+        await updateRef.current.close();
+        updateRef.current = null;
+      }
+      const found = await check({ timeout: 10000 });
+      if (!found) {
+        setUpdate(manual ? { phase: "current" } : { phase: "idle" });
+        return;
+      }
+      updateRef.current = found;
+      setUpdate({
+        phase: "available",
+        version: found.version,
+        notes: found.body,
+        date: found.date,
+      });
+    } catch (e) {
+      // Startup check is best-effort: a failed network check must not raise an alarm.
+      if (manual) setUpdate({ phase: "error", message: String(e) });
+      else setUpdate({ phase: "idle" });
+    }
+  }, []);
+
+  const installUpdate = useCallback(async () => {
+    const found = updateRef.current;
+    if (!found) return;
+    setUpdate((prev) => ({ ...prev, phase: "downloading", progress: 0 }));
+    let downloaded = 0;
+    let total = 0;
+    try {
+      await found.downloadAndInstall(
+        (event) => {
+          if (event.event === "Started") {
+            total = event.data.contentLength ?? 0;
+          } else if (event.event === "Progress") {
+            downloaded += event.data.chunkLength;
+            const progress = total ? Math.min(100, Math.round((downloaded / total) * 100)) : undefined;
+            setUpdate((prev) => ({ ...prev, phase: "downloading", progress }));
+          } else {
+            setUpdate((prev) => ({ ...prev, phase: "installing" }));
+          }
+        },
+        { restartAfterInstall: true },
+      );
+      setUpdate((prev) => ({ ...prev, phase: "done" }));
+    } catch (e) {
+      setUpdate((prev) => ({ ...prev, phase: "error", message: String(e) }));
+    }
+  }, []);
 
   useEffect(() => {
     if (!IN_TAURI) {
       setError("这是浏览器页面，无法调用本地守护功能。请关闭浏览器标签页，使用 ProxyGuard 桌面窗口。");
       return;
     }
+    getVersion().then(setAppVersion).catch(() => {});
+    void checkForUpdate(false);
     let cancelled = false;
     let unlisten: (() => void) | undefined;
     listen<GuardStatus>("guard-status", (e) => {
@@ -46,7 +107,7 @@ export default function App() {
         busyTimerRef.current = null;
       }
     };
-  }, []);
+  }, [checkForUpdate]);
 
   async function changeCountry(code: string) {
     setError(null);
@@ -135,6 +196,10 @@ export default function App() {
       status={status}
       error={error}
       busy={busy}
+      appVersion={appVersion}
+      update={update}
+      onCheckUpdate={() => void checkForUpdate(true)}
+      onInstallUpdate={() => void installUpdate()}
       onCountryChange={changeCountry}
       onCheckNow={checkNow}
       actions={actions}

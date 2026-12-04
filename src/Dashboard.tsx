@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
-import type { GuardState, GuardStatus, LogEntry, TargetActions, TargetProcess, TargetRow } from "./types";
+import type { GuardState, GuardStatus, LogEntry, TargetActions, TargetProcess, TargetRow, UpdateView } from "./types";
 
 export const COUNTRIES: [string, string][] = [
   ["US", "美国"], ["JP", "日本"], ["SG", "新加坡"], ["MY", "马来西亚"], ["KR", "韩国"],
@@ -26,6 +26,10 @@ type Props = {
   status: GuardStatus;
   error: string | null;
   busy: boolean;
+  appVersion: string;
+  update: UpdateView;
+  onCheckUpdate: () => void;
+  onInstallUpdate: () => void;
   onCountryChange: (code: string) => void;
   onCheckNow: () => void;
   actions: TargetActions;
@@ -392,20 +396,79 @@ function Events({ logs }: { logs: LogEntry[] }) {
   );
 }
 
-export function Dashboard({ status, error, busy, onCountryChange, onCheckNow, actions }: Props) {
+function UpdateStrip({ update, onCheckUpdate, onInstallUpdate }: Pick<Props, "update" | "onCheckUpdate" | "onInstallUpdate">) {
+  if (update.phase === "idle") return null;
+
+  let tone: "info" | "ok" | "warn" | "error" = "info";
+  let text: string;
+  let action: { label: string; onClick: () => void } | null = null;
+
+  switch (update.phase) {
+    case "checking":
+      text = "正在检查更新…";
+      break;
+    case "current":
+      tone = "ok";
+      text = "已是最新版本";
+      break;
+    case "available":
+      tone = "ok";
+      text = `发现新版本 v${update.version ?? ""}`;
+      action = { label: "立即更新", onClick: onInstallUpdate };
+      break;
+    case "downloading":
+      text = `正在下载更新 ${update.progress ?? 0}%`;
+      break;
+    case "installing":
+      text = "下载完成，正在安装并重启…";
+      break;
+    case "done":
+      tone = "ok";
+      text = "更新已安装";
+      break;
+    case "error":
+      tone = "error";
+      text = `更新失败：${update.message ?? "未知错误"}`;
+      action = { label: "重试", onClick: onCheckUpdate };
+      break;
+  }
+
+  return (
+    <div className="update-strip" data-tone={tone} aria-live="polite">
+      <span>{text}</span>
+      {update.phase === "available" && update.notes && <span className="update-notes">{update.notes}</span>}
+      {action && (
+        <button className="btn btn-small" type="button" onClick={action.onClick}>
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Dashboard({
+  status, error, busy, appVersion, update, onCheckUpdate, onInstallUpdate, onCountryChange, onCheckNow, actions,
+}: Props) {
+  const updateBusy = update.phase === "checking" || update.phase === "downloading" || update.phase === "installing";
   return (
     <div className="app" data-state={status.state}>
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">ProxyGuard</span>
-          <span className="brand-ver mono">0.5.0</span>
+          <span className="brand-ver mono">v{appVersion}</span>
         </div>
-        <button className="btn" type="button" onClick={onCheckNow} disabled={busy}>
-          {busy ? "检测中…" : "立即检测"}
-        </button>
+        <div className="top-actions">
+          <button className="btn btn-small" type="button" onClick={onCheckUpdate} disabled={updateBusy}>
+            {update.phase === "checking" ? "检查中…" : "检查更新"}
+          </button>
+          <button className="btn" type="button" onClick={onCheckNow} disabled={busy}>
+            {busy ? "检测中…" : "立即检测"}
+          </button>
+        </div>
       </header>
 
+      <UpdateStrip update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} />
       {error && <p className="notice" role="alert">{error}</p>}
 
       <Hero status={status} onCountryChange={onCountryChange} />

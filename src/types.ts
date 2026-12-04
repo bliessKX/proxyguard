@@ -43,3 +43,22 @@ export type TargetActions = {
   setFlags: (path: string, guard: boolean, spoof: boolean) => Promise<void>;
   launch: (path: string) => Promise<void>;
 };
+
+export type UpdatePhase =
+  | "idle"
+  | "checking"
+  | "current"
+  | "available"
+  | "downloading"
+  | "installing"
+  | "done"
+  | "error";
+
+export type UpdateView = {
+  phase: UpdatePhase;
+  version?: string;
+  notes?: string;
+  date?: string;
+  progress?: number;
+  message?: string;
+};

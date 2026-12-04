@@ -1,4 +1,4 @@
-# ProxyGuard 0.5.0
+# ProxyGuard 0.5.1
 
 Windows 后台守护程序。监控目标程序的出口国家：当本机公网出口不在允许国家内（通常是 VPN 断开）时，立即为目标程序写入 Windows 防火墙出站阻断规则，并弹出窗口提示。默认目标是 `codex.exe` 与 `claude.exe`，0.5.0 起也可以自己选择任意 `.exe`。
 
@@ -13,6 +13,23 @@ Windows 后台守护程序。监控目标程序的出口国家：当本机公网
 5. 需要守护其他程序时，在“目标程序”面板中添加（见下文“自选目标程序”）。
 
 卸载时安装器会先删除本程序创建的所有防火墙规则，再删除计划任务。
+
+## 自动更新（0.5.1 起）
+
+- 启动时静默检查一次 GitHub Releases；面板顶部也可点“检查更新”。发现新版本后点“立即更新”，下载、签名校验、安装、重启全自动。
+- 更新源：`https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`。
+- 旧版 0.5.0 没有内置更新器，**无法自动升级到 0.5.1**。已装 0.5.0 的机器需手动安装一次 0.5.1，之后即可自动更新。
+- 更新安装由已提权的守护进程触发，沿用安装时的计划任务；NSIS 安装钩子会重建并立即启动计划任务。升级期间防火墙规则保持原状（fail-closed），不会留下“已卸载但无防护”的窗口。
+
+发布新版本：
+
+1. 同步改三处版本号：`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`。
+2. 在 GitHub 仓库 Settings → Secrets and variables → Actions 配置：
+   - `TAURI_SIGNING_PRIVATE_KEY`：Tauri 签名私钥内容（本地生成于 `~/.tauri/proxyguard.key`，**绝不提交仓库**）。
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`：私钥密码；生成时未设密码则留空或不要配置。
+3. 打 tag `vX.Y.Z` 并 push。CI 会签名安装包、生成 `latest.json`，与 `.exe` / `.sig` 一起上传到该 tag 的 Release。
+
+签名公钥已写入 `src-tauri/tauri.conf.json`；私钥丢失后现有客户端将无法再校验后续更新，务必离线备份。
 
 ## 行为
 

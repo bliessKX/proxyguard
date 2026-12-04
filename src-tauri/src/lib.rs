@@ -1502,6 +1502,7 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // A second launch (e.g. from the Start menu) just brings the existing window forward,
         // unless invoked with `--background`.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {

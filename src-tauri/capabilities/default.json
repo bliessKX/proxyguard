@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: status panel and event listener",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "updater:default"]
 }
