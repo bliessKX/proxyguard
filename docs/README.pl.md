@@ -152,7 +152,10 @@ XXKOD1XX
 
 | W trakcie wykrywania | Zwolnij | Rozłącz |
 | --- | --- | --- |
-| <img src="https://github.com/user-attachments/assets/0e37858d-1d69-4dd6-b1eb-e6093a2bf8a4" alt="检测中" width="420" /> | <img src="https://github.com/user-attachments/assets/f5079db3-a953-4584-9434-a560ad793ae3" alt="放行" width="420" /> | <img src="https://github.com/user-attachments/assets/df563efb-c394-4736-b8c6-131ecfc11f0c" alt="断开" width="420" /> |
+| <img src="screenshots/checking.png" alt="检测中" width="420" /> | <img src="screenshots/allowed.png" alt="放行" width="420" /> | <img src="screenshots/blocked.png" alt="断开" width="420" /> |
+
+
+<img src="screenshots/settings.png" alt="Settings" width="420" />
 
 ## Często zadawane pytania
 

@@ -200,6 +200,10 @@ body {
   border-radius: 16px;
   transition: border-color .4s, background-color .4s;
 }
+.hero[data-state="starting"] {
+  border-color: color-mix(in srgb, var(--sky) 55%, var(--line));
+  background: color-mix(in srgb, var(--sky) 5%, var(--panel));
+}
 .hero[data-state="protected"] {
   border-color: color-mix(in srgb, var(--mint) 32%, var(--line));
 }
@@ -218,6 +222,7 @@ body {
   font-weight: 600;
   line-height: 1.25;
 }
+.hero[data-state="starting"] .hero-title { color: var(--sky); }
 .hero[data-state="blocked"] .hero-title { color: var(--coral); }
 .hero[data-state="unknown"] .hero-title { color: var(--amber); }
 
@@ -393,6 +398,19 @@ body {
 .tag-live {
   color: var(--mint);
   border-color: color-mix(in srgb, var(--mint) 40%, transparent);
+}
+.tag-action {
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  background: transparent;
+  cursor: pointer;
+  transition: color .2s, border-color .2s, background-color .2s;
+}
+.tag-action:hover {
+  color: var(--coral);
+  border-color: color-mix(in srgb, var(--coral) 55%, transparent);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 .path {
   display: block;

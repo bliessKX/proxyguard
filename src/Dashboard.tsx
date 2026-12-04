@@ -31,12 +31,12 @@ function countryName(code: string, lang: Lang): string {
   return COUNTRY_NAMES[code]?.[lang === "zh" ? 0 : 1] ?? code;
 }
 
-function headlineFor(status: GuardStatus, t: Translate): string {
-  if (!status.blocked && status.blockError && (status.state === "blocked" || status.state === "unknown")) {
-    return status.state === "blocked" ? t("headlineBlockFailed") : t("headlineUnknownBlockFailed");
+function headlineFor(status: GuardStatus, displayState: GuardState, t: Translate): string {
+  if (displayState === "starting") return t("headlineStarting");
+  if (!status.blocked && status.blockError && (displayState === "blocked" || displayState === "unknown")) {
+    return displayState === "blocked" ? t("headlineBlockFailed") : t("headlineUnknownBlockFailed");
   }
-  switch (status.state) {
-    case "starting": return t("headlineStarting");
+  switch (displayState) {
     case "protected": return t("headlineProtected");
     case "blocked": return t("headlineBlocked");
     case "unknown": return t("headlineUnknown");
@@ -88,7 +88,7 @@ function Dial({ state, t }: { state: GuardState; t: Translate }) {
   );
 }
 
-function Hero({ status, onCountryChange, lang, t }: Pick<Props, "status" | "onCountryChange" | "lang" | "t">) {
+function Hero({ status, displayState, onCountryChange, lang, t }: Pick<Props, "status" | "lang" | "onCountryChange" | "t"> & { displayState: GuardState }) {
   const countryLabel = status.country
     ? lang === "zh"
       ? `${status.country}（${status.countryCode ?? "—"}）`
@@ -99,11 +99,11 @@ function Hero({ status, onCountryChange, lang, t }: Pick<Props, "status" | "onCo
     : [...COUNTRY_CODES, status.allowedCountry];
 
   return (
-    <section className="hero" data-state={status.state} aria-live="polite">
-      <Dial state={status.state} t={t} />
+    <section className="hero" data-state={displayState} aria-live="polite">
+      <Dial state={displayState} t={t} />
       <div className="hero-body">
-        <h2 className="hero-title">{headlineFor(status, t)}</h2>
-        <p className="hero-message">{status.message}</p>
+        <h2 className="hero-title">{headlineFor(status, displayState, t)}</h2>
+        <p className="hero-message">{displayState === "starting" ? t("checkingEgress") : status.message}</p>
         {status.blockError && <p className="block-error">{status.blockError}</p>}
         <dl className="facts">
           <div>
@@ -190,7 +190,16 @@ function TargetItem({
         <span className="tags">
           {row.builtin && <span className="tag">{t("builtin")}</span>}
           {row.running && <span className="tag tag-live">{t("running")}</span>}
-          {launch && !stale && <span className="tag tag-live">{t("launchedWith", { tz: launch.timezone })}</span>}
+          {launch && !stale && (
+            <button
+              className="tag tag-live tag-action"
+              type="button"
+              title={t("forgetLaunch", { tz: launch.timezone })}
+              onClick={() => actions.forgetLaunch(row.path)}
+            >
+              {t("launchedWith", { tz: launch.timezone })} <span aria-hidden="true">×</span>
+            </button>
+          )}
           {stale && <span className="tag tag-warn">{t("staleLaunch")}</span>}
         </span>
       </div>
@@ -220,13 +229,17 @@ function TargetItem({
         )}
         <span className="ctl-gap" />
         <button
-          className="btn btn-small"
+          className={launch ? "btn btn-small btn-quiet" : "btn btn-small"}
           type="button"
-          disabled={!canLaunch}
-          title={canLaunch ? "" : t("launchNeedSpoof")}
-          onClick={() => actions.launch(row.path)}
+          disabled={!launch && !canLaunch}
+          title={launch ? t("forgetLaunch", { tz: launch.timezone }) : canLaunch ? "" : t("launchNeedSpoof")}
+          onClick={() => (launch ? actions.forgetLaunch(row.path) : actions.launch(row.path))}
         >
-          {status.spoofTimezone ? t("launchWith", { tz: status.spoofTimezone }) : t("launchPlain")}
+          {launch
+            ? t("cancelLaunch")
+            : status.spoofTimezone
+              ? t("launchWith", { tz: status.spoofTimezone })
+              : t("launchPlain")}
         </button>
         {!row.builtin && (
           <button className="btn btn-small btn-quiet" type="button" onClick={() => actions.remove(row.path)}>
@@ -576,9 +589,10 @@ export function Dashboard({
 }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const updateBusy = update.phase === "checking" || update.phase === "downloading" || update.phase === "installing";
+  const displayState: GuardState = status.checking || busy ? "starting" : status.state;
 
   return (
-    <div className="app" data-state={status.state}>
+    <div className="app" data-state={displayState}>
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
@@ -611,7 +625,7 @@ export function Dashboard({
       />
       {error && <p className="notice" role="alert">{error}</p>}
 
-      <Hero status={status} onCountryChange={onCountryChange} lang={lang} t={t} />
+      <Hero status={status} displayState={displayState} onCountryChange={onCountryChange} lang={lang} t={t} />
 
       <div className="stack">
         <Targets status={status} actions={actions} t={t} />

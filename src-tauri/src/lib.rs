@@ -171,6 +171,8 @@ struct LogEntry {
 struct GuardStatus {
     /// "starting" | "protected" | "blocked" | "unknown"
     state: String,
+    /// True while an egress check is in flight (UI shows the blue "checking" tone).
+    checking: bool,
     message: String,
     public_ip: Option<String>,
     country_code: Option<String>,
@@ -196,6 +198,8 @@ struct GuardStatus {
 struct Runtime {
     config: Config,
     state: String,
+    /// Egress check currently running: drives the transient blue UI tone.
+    checking: bool,
     message: String,
     public_ip: Option<String>,
     country_code: Option<String>,
@@ -227,6 +231,7 @@ impl Runtime {
         Self {
             config,
             state: "starting".into(),
+            checking: true,
             message: "正在进行首次出口检测…".into(),
             public_ip: None,
             country_code: None,
@@ -322,6 +327,7 @@ fn spoof_ready(rt: &Runtime) -> bool {
 fn snapshot(rt: &Runtime) -> GuardStatus {
     GuardStatus {
         state: rt.state.clone(),
+        checking: rt.checking,
         message: rt.message.clone(),
         public_ip: rt.public_ip.clone(),
         country_code: rt.country_code.clone(),
@@ -1135,8 +1141,24 @@ async fn monitor_loop(app: AppHandle, shared: Arc<Shared>) {
         }
         cycle += 1;
 
+        // Blue "checking" tone covers every egress check (startup, periodic, manual,
+        // and country-change recheck), not only the very first one.
+        {
+            let mut rt = lock(&shared);
+            rt.checking = true;
+        }
+        let _ = app.emit("guard-status", snapshot(&lock(&shared)));
+
         let verdict = evaluate(&client, &shared, &allowed).await;
-        match apply_verdict(&shared, verdict, epoch) {
+        let outcome = apply_verdict(&shared, verdict, epoch);
+        {
+            let mut rt = lock(&shared);
+            rt.checking = false;
+        }
+        let snap = snapshot(&lock(&shared));
+        let _ = app.emit("guard-status", snap);
+
+        match outcome {
             ApplyOutcome::Stale => continue,
             ApplyOutcome::Done { show_window } => {
                 if show_window {
@@ -1144,8 +1166,6 @@ async fn monitor_loop(app: AppHandle, shared: Arc<Shared>) {
                 }
             }
         }
-        let snap = snapshot(&lock(&shared));
-        let _ = app.emit("guard-status", snap);
 
         // Wakes early when the user changes the country or presses "check now".
         let _ = tokio::time::timeout(Duration::from_secs(interval), shared.wake.notified()).await;
@@ -1459,6 +1479,25 @@ async fn launch_target(
     Ok(snapshot(&rt))
 }
 
+/// Clears the "launched with timezone" marker for a target. The running process is
+/// left untouched; this only forgets that ProxyGuard was the one that started it.
+#[tauri::command]
+fn forget_launch(path: String, shared: State<'_, Arc<Shared>>) -> Result<GuardStatus, String> {
+    let path = validate_exe_path(&path)?;
+    let mut rt = lock(&shared);
+    let before = rt.launches.len();
+    rt.launches.retain(|l| !same_path(&l.path, &path));
+    if rt.launches.len() == before {
+        return Err("该程序没有时区启动记录".into());
+    }
+    push_log(
+        &mut rt,
+        "ok",
+        format!("已取消 {} 的时区启动记录", file_name(&path)),
+    );
+    Ok(snapshot(&rt))
+}
+
 // ---------- tray and app setup ----------
 
 fn setup_tray(app: &App) -> tauri::Result<()> {
@@ -1526,7 +1565,8 @@ pub fn run() {
             set_target_flags,
             pick_file,
             list_processes,
-            launch_target
+            launch_target,
+            forget_launch
         ])
         .setup(move |app| {
             let config_path = app.path().app_config_dir()?.join("guard.json");

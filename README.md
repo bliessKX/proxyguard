@@ -161,9 +161,13 @@ npm run desktop:build
 
 ## 界面预览
 
-| 检测中 | 放行 | 断开 |
+| 检测中（蓝色） | 放行（淡绿） | 断网（橙色） |
 | --- | --- | --- |
-| <img src="https://github.com/user-attachments/assets/0e37858d-1d69-4dd6-b1eb-e6093a2bf8a4" alt=“检测中” width="420" /> | <img src="https://github.com/user-attachments/assets/f5079db3-a953-4584-9434-a560ad793ae3" alt=“放行” width="420" /> | <img src="https://github.com/user-attachments/assets/df563efb-c394-4736-b8c6-131ecfc11f0c" alt=“断开” width="420" /> |
+| <img src="docs/screenshots/checking.png" alt="检测中" width="420" /> | <img src="docs/screenshots/allowed.png" alt="放行" width="420" /> | <img src="docs/screenshots/blocked.png" alt="断网" width="420" /> |
+
+设置面板（切换界面语言、检查更新、自动更新开关、取消时区启动标记）：
+
+<img src="docs/screenshots/settings.png" alt="设置面板" width="420" />
 
 ## 常见问题
 

@@ -13,6 +13,8 @@ export type LogEntry = { time: number; level: "ok" | "warn" | "error"; message: 
 export type GuardState = "starting" | "protected" | "blocked" | "unknown";
 export type GuardStatus = {
   state: GuardState;
+  /** An egress check is in flight: show the blue "checking" tone. */
+  checking: boolean;
   message: string;
   publicIp: string | null;
   countryCode: string | null;
@@ -42,6 +44,7 @@ export type TargetActions = {
   remove: (path: string) => Promise<void>;
   setFlags: (path: string, guard: boolean, spoof: boolean) => Promise<void>;
   launch: (path: string) => Promise<void>;
+  forgetLaunch: (path: string) => Promise<void>;
 };
 
 export type UpdatePhase =

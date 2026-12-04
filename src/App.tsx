@@ -237,6 +237,9 @@ export default function App() {
     launch: async (path) => {
       await act("launch_target", { path });
     },
+    forgetLaunch: async (path) => {
+      await act("forget_launch", { path });
+    },
   };
 
   if (!localizedStatus) {
