@@ -37,7 +37,7 @@ export type GuardStatus = {
 
 export type TargetActions = {
   pickFile: () => Promise<string | null>;
-  listProcesses: () => Promise<TargetProcess[]>;
+  listProcesses: () => Promise<TargetProcess[] | null>;
   add: (path: string, guard: boolean, spoof: boolean) => Promise<boolean>;
   remove: (path: string) => Promise<void>;
   setFlags: (path: string, guard: boolean, spoof: boolean) => Promise<void>;

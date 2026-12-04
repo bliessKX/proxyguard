@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Dashboard } from "./Dashboard";
@@ -11,6 +11,7 @@ export default function App() {
   const [status, setStatus] = useState<GuardStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!IN_TAURI) {
@@ -19,7 +20,14 @@ export default function App() {
     }
     let cancelled = false;
     let unlisten: (() => void) | undefined;
-    listen<GuardStatus>("guard-status", (e) => setStatus(e.payload))
+    listen<GuardStatus>("guard-status", (e) => {
+      setStatus(e.payload);
+      if (busyTimerRef.current !== null) {
+        window.clearTimeout(busyTimerRef.current);
+        busyTimerRef.current = null;
+      }
+      setBusy(false);
+    })
       .then((fn) => {
         if (cancelled) fn();
         else unlisten = fn;
@@ -33,10 +41,15 @@ export default function App() {
     return () => {
       cancelled = true;
       unlisten?.();
+      if (busyTimerRef.current !== null) {
+        window.clearTimeout(busyTimerRef.current);
+        busyTimerRef.current = null;
+      }
     };
   }, []);
 
   async function changeCountry(code: string) {
+    setError(null);
     try {
       setStatus(await invoke<GuardStatus>("set_allowed_country", { code }));
     } catch (e) {
@@ -45,13 +58,24 @@ export default function App() {
   }
 
   async function checkNow() {
+    setError(null);
     setBusy(true);
+    if (busyTimerRef.current !== null) {
+      window.clearTimeout(busyTimerRef.current);
+    }
+    busyTimerRef.current = window.setTimeout(() => {
+      busyTimerRef.current = null;
+      setBusy(false);
+    }, 10000);
     try {
       await invoke("check_now");
     } catch (e) {
+      if (busyTimerRef.current !== null) {
+        window.clearTimeout(busyTimerRef.current);
+        busyTimerRef.current = null;
+      }
+      setBusy(false);
       setError(String(e));
-    } finally {
-      window.setTimeout(() => setBusy(false), 1500);
     }
   }
 
@@ -83,7 +107,7 @@ export default function App() {
         return await invoke<TargetProcess[]>("list_processes");
       } catch (e) {
         setError(String(e));
-        return [];
+        return null;
       }
     },
     add: (path, guard, spoof) => act("add_target", { path, guard, spoof }),

@@ -118,7 +118,12 @@ fn save_config(path: &Path, config: &Config) -> Result<(), String> {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     let raw = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
-    fs::write(path, raw).map_err(|e| e.to_string())
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, raw).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        e.to_string()
+    })
 }
 
 // ---------- runtime state shared with the UI ----------
@@ -205,12 +210,16 @@ struct Runtime {
     logs: Vec<LogEntry>,
     last_ip: Option<String>,
     last_geo: Option<Geo>,
+    last_ip6: Option<String>,
+    last_geo6: Option<Geo>,
     fail_streak: u32,
     /// Consecutive allowed checks that saw `streak_ip`.
     stable_streak: u32,
     streak_ip: Option<String>,
     spoof_tz: Option<String>,
     launches: Vec<LaunchRecord>,
+    /// Monotonically incremented when allowed_country changes to discard stale in-flight checks.
+    check_epoch: u64,
 }
 
 impl Runtime {
@@ -230,11 +239,14 @@ impl Runtime {
             logs: Vec::new(),
             last_ip: None,
             last_geo: None,
+            last_ip6: None,
+            last_geo6: None,
             fail_streak: 0,
             stable_streak: 0,
             streak_ip: None,
             spoof_tz: None,
             launches: Vec::new(),
+            check_epoch: 0,
         }
     }
 }
@@ -320,7 +332,7 @@ fn snapshot(rt: &Runtime) -> GuardStatus {
         known_paths: rt.config.known_paths.iter().cloned().collect(),
         running: rt.running.clone(),
         checked_at: rt.checked_at,
-        interval_seconds: rt.config.interval_seconds,
+        interval_seconds: rt.config.interval_seconds.clamp(3, 60),
         logs: rt.logs.clone(),
         targets: target_rows(rt),
         spoof_timezone: rt.spoof_tz.clone(),
@@ -389,25 +401,64 @@ fn default_timezone(code: &str) -> Option<&'static str> {
     })
 }
 
-async fn fetch_public_ip(client: &reqwest::Client) -> Result<String, String> {
-    let value: serde_json::Value = client
-        .get("https://api.ipify.org?format=json")
+async fn fetch_public_ipv4(client: &reqwest::Client) -> Result<String, String> {
+    let primary = async {
+        let value: serde_json::Value = client
+            .get("https://api.ipify.org?format=json")
+            .send()
+            .await
+            .map_err(|e| format!("出口 IP 查询失败：{e}"))?
+            .error_for_status()
+            .map_err(|e| format!("出口 IP 服务返回错误：{e}"))?
+            .json()
+            .await
+            .map_err(|e| format!("出口 IP 响应解析失败：{e}"))?;
+        let ip = value
+            .get("ip")
+            .and_then(|v| v.as_str())
+            .ok_or("出口 IP 响应缺少 ip 字段")?
+            .to_string();
+        ip.parse::<std::net::IpAddr>()
+            .map_err(|_| "出口 IP 格式无效".to_string())?;
+        Ok::<String, String>(ip)
+    };
+    match primary.await {
+        Ok(ip) => Ok(ip),
+        Err(first_err) => {
+            let text = client
+                .get("https://ipv4.icanhazip.com")
+                .send()
+                .await
+                .map_err(|_| first_err.clone())?
+                .error_for_status()
+                .map_err(|_| first_err.clone())?
+                .text()
+                .await
+                .map_err(|_| first_err.clone())?;
+            let ip = text.trim().to_string();
+            ip.parse::<std::net::IpAddr>()
+                .map_err(|_| first_err)?;
+            Ok(ip)
+        }
+    }
+}
+
+/// Best-effort IPv6 egress probe; returns `Ok(None)` when IPv6 is unavailable.
+async fn fetch_public_ipv6(client: &reqwest::Client) -> Option<String> {
+    let resp = client
+        .get("https://api6.ipify.org?format=json")
+        .timeout(Duration::from_secs(3))
         .send()
         .await
-        .map_err(|e| format!("出口 IP 查询失败：{e}"))?
+        .ok()?
         .error_for_status()
-        .map_err(|e| format!("出口 IP 服务返回错误：{e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("出口 IP 响应解析失败：{e}"))?;
-    let ip = value
-        .get("ip")
-        .and_then(|v| v.as_str())
-        .ok_or("出口 IP 响应缺少 ip 字段")?
-        .to_string();
-    ip.parse::<std::net::IpAddr>()
-        .map_err(|_| "出口 IP 格式无效".to_string())?;
-    Ok(ip)
+        .ok()?;
+    let value: serde_json::Value = resp.json().await.ok()?;
+    let ip = value.get("ip")?.as_str()?.trim().to_string();
+    match ip.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V6(_)) => Some(ip),
+        _ => None,
+    }
 }
 
 async fn lookup_country(client: &reqwest::Client, ip: &str) -> Result<Geo, String> {
@@ -441,35 +492,80 @@ async fn lookup_country(client: &reqwest::Client, ip: &str) -> Result<Geo, Strin
     })
 }
 
-async fn evaluate(client: &reqwest::Client, shared: &Shared, allowed: &str) -> Verdict {
-    let ip = match fetch_public_ip(client).await {
-        Ok(ip) => ip,
-        Err(e) => return Verdict::Unknown(e),
-    };
-    // Only ask GeoIP again when the public IP actually changes.
+async fn lookup_cached(
+    client: &reqwest::Client,
+    shared: &Shared,
+    ip: &str,
+    is_v6: bool,
+) -> Result<Geo, String> {
     let cached = {
         let rt = lock(shared);
-        match (&rt.last_ip, &rt.last_geo) {
+        let pair = if is_v6 {
+            (&rt.last_ip6, &rt.last_geo6)
+        } else {
+            (&rt.last_ip, &rt.last_geo)
+        };
+        match pair {
             (Some(last), Some(geo)) if *last == ip => Some(geo.clone()),
             _ => None,
         }
     };
-    let geo = match cached {
-        Some(geo) => geo,
-        None => match lookup_country(client, &ip).await {
-            Ok(geo) => {
-                let mut rt = lock(shared);
-                rt.last_ip = Some(ip.clone());
-                rt.last_geo = Some(geo.clone());
-                geo
-            }
-            Err(e) => return Verdict::Unknown(e),
-        },
-    };
-    if geo.code.eq_ignore_ascii_case(allowed) {
-        Verdict::Allowed { ip, geo }
+    if let Some(geo) = cached {
+        return Ok(geo);
+    }
+    let geo = lookup_country(client, ip).await?;
+    let mut rt = lock(shared);
+    if is_v6 {
+        rt.last_ip6 = Some(ip.to_string());
+        rt.last_geo6 = Some(geo.clone());
     } else {
-        Verdict::Denied { ip, geo }
+        rt.last_ip = Some(ip.to_string());
+        rt.last_geo = Some(geo.clone());
+    }
+    Ok(geo)
+}
+
+async fn evaluate(client: &reqwest::Client, shared: &Shared, allowed: &str) -> Verdict {
+    let c2 = client.clone();
+    let v6_handle = tauri::async_runtime::spawn(async move { fetch_public_ipv6(&c2).await });
+    let v4_res = fetch_public_ipv4(client).await;
+    let v6_opt = v6_handle.await.ok().flatten();
+
+    // If IPv6 egress is reachable, verify it is also inside the allowed country (prevent dual-stack leak).
+    let mut v6_verdict: Option<(String, Geo)> = None;
+    if let Some(ip6) = v6_opt {
+        match lookup_cached(client, shared, &ip6, true).await {
+            Ok(geo6) => {
+                if !geo6.code.eq_ignore_ascii_case(allowed) {
+                    return Verdict::Denied { ip: ip6, geo: geo6 };
+                }
+                v6_verdict = Some((ip6, geo6));
+            }
+            Err(e) => {
+                // If IPv4 also failed or is unknown, fail closed; if IPv4 succeeds we still can't trust unverified IPv6.
+                return Verdict::Unknown(format!("IPv6 出口归属无法确认：{e}"));
+            }
+        }
+    }
+
+    match v4_res {
+        Ok(ip) => match lookup_cached(client, shared, &ip, false).await {
+            Ok(geo) => {
+                if geo.code.eq_ignore_ascii_case(allowed) {
+                    Verdict::Allowed { ip, geo }
+                } else {
+                    Verdict::Denied { ip, geo }
+                }
+            }
+            Err(e) => Verdict::Unknown(e),
+        },
+        Err(e) => {
+            if let Some((ip6, geo6)) = v6_verdict {
+                Verdict::Allowed { ip: ip6, geo: geo6 }
+            } else {
+                Verdict::Unknown(e)
+            }
+        }
     }
 }
 
@@ -520,9 +616,12 @@ fn all_processes() -> Vec<TargetProcess> {
     let script = "Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path } | ForEach-Object { $_.ProcessName + '|' + $_.Path }";
     let mut found = Vec::new();
     if let Ok(text) = run_ps(script, false) {
-        let windir = std::env::var("WINDIR")
+        let mut windir = std::env::var("WINDIR")
             .unwrap_or_else(|_| "C:\\Windows".into())
             .to_ascii_lowercase();
+        if !windir.ends_with('\\') {
+            windir.push('\\');
+        }
         for line in text.lines() {
             if let Some((name, path)) = line.split_once('|') {
                 let (name, path) = (name.trim(), path.trim());
@@ -550,14 +649,17 @@ fn all_processes() -> Vec<TargetProcess> {
     Vec::new()
 }
 
-/// codex.exe / claude.exe copies found on PATH.
+/// codex.exe / claude.exe copies found on PATH (via PowerShell Get-Command so non-ASCII paths stay UTF-8).
 #[cfg(windows)]
 fn path_copies() -> Vec<TargetProcess> {
     let mut found = Vec::new();
-    for exe in TARGET_EXES {
-        if let Ok(out) = run_quiet("where.exe", &[exe]) {
-            for line in String::from_utf8_lossy(&out.stdout).lines() {
-                push_target(&mut found, exe.trim_end_matches(".exe"), line.trim());
+    let script = "Get-Command -All -CommandType Application codex.exe, claude.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }";
+    if let Ok(text) = run_ps(script, false) {
+        for line in text.lines() {
+            let p = line.trim();
+            if !p.is_empty() {
+                let name = file_name(p).trim_end_matches(".exe").to_string();
+                push_target(&mut found, &name, p);
             }
         }
     }
@@ -573,43 +675,67 @@ fn same_path(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b)
 }
 
-fn refresh_targets(shared: &Shared) {
+fn scan_targets_blocking() -> (Vec<TargetProcess>, Vec<TargetProcess>) {
     let procs = all_processes();
-    let customs: Vec<String> = lock(shared)
-        .config
-        .custom_targets
-        .iter()
-        .map(|c| c.path.clone())
-        .collect();
+    let copies = path_copies();
+    (procs, copies)
+}
 
-    // Built-in targets: running codex / claude plus copies on PATH.
+async fn refresh_targets(shared: &Shared) {
+    let Ok((procs, copies)) = tauri::async_runtime::spawn_blocking(scan_targets_blocking).await
+    else {
+        return;
+    };
+
     let mut found = Vec::new();
     for p in &procs {
         push_target(&mut found, &p.name, &p.path);
     }
-    found.extend(path_copies());
+    found.extend(copies);
     found.sort_by_key(|t| t.path.to_ascii_lowercase());
     found.dedup_by(|a, b| same_path(&a.path, &b.path));
 
-    // Running processes: built-ins plus any user-chosen program.
+    let mut rt = lock(shared);
     let mut running = found.clone();
     for p in &procs {
-        if customs.iter().any(|c| same_path(c, &p.path))
+        if rt
+            .config
+            .custom_targets
+            .iter()
+            .any(|c| same_path(&c.path, &p.path))
             && !running.iter().any(|r| same_path(&r.path, &p.path))
         {
             running.push(p.clone());
         }
     }
 
-    let mut rt = lock(shared);
     let mut added = 0usize;
     for t in &found {
-        if rt.config.known_paths.insert(t.path.clone()) {
+        if !rt
+            .config
+            .known_paths
+            .iter()
+            .any(|k| same_path(k, &t.path))
+        {
+            rt.config.known_paths.insert(t.path.clone());
+            // Remove duplicate custom target if user manually added a built-in exe earlier.
+            rt.config
+                .custom_targets
+                .retain(|c| !same_path(&c.path, &t.path));
             added += 1;
         }
     }
     rt.running = running;
+    let now = now_secs();
+    let running_paths: Vec<String> = rt.running.iter().map(|r| r.path.clone()).collect();
+    rt.launches.retain(|l| {
+        now.saturating_sub(l.time) <= 15
+            || running_paths.iter().any(|p| same_path(p, &l.path))
+    });
     if added > 0 {
+        if rt.blocked == Some(true) || rt.state == "blocked" || rt.state == "unknown" {
+            enforce_block(&mut rt);
+        }
         let _ = save_config(&shared.config_path, &rt.config);
         push_log(&mut rt, "ok", format!("已登记 {added} 个目标程序路径"));
     }
@@ -644,7 +770,7 @@ fn netsh(args: &[&str]) -> Result<(), String> {
 fn add_block_rule(path: &str) -> Result<(), String> {
     let name = rule_name(path);
     let name_arg = format!("name={name}");
-    let program_arg = format!("program=\"{path}\"");
+    let program_arg = format!("program={path}");
     // Remove any leftover rule with the same name first so rules never duplicate.
     let _ = netsh(&[
         "advfirewall",
@@ -668,15 +794,46 @@ fn add_block_rule(path: &str) -> Result<(), String> {
 }
 
 #[cfg(windows)]
+fn rule_exists(path: &str) -> bool {
+    let name_arg = format!("name={}", rule_name(path));
+    netsh(&["advfirewall", "firewall", "show", "rule", name_arg.as_str()]).is_ok()
+}
+
+#[cfg(windows)]
 fn remove_block_rule(path: &str) -> Result<(), String> {
     let name_arg = format!("name={}", rule_name(path));
-    netsh(&[
+    match netsh(&[
         "advfirewall",
         "firewall",
         "delete",
         "rule",
         name_arg.as_str(),
-    ])
+    ]) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            if !rule_exists(path) {
+                Ok(())
+            } else {
+                Err(e)
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn cleanup_all_rules() {
+    let script = format!(
+        "Get-NetFirewallRule -DisplayName '{RULE_PREFIX}*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue"
+    );
+    let _ = run_ps(&script, false);
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        let config_path = PathBuf::from(appdata)
+            .join("com.proxyguard.desktop")
+            .join("guard.json");
+        for p in all_rule_paths(&load_config(&config_path)) {
+            let _ = remove_block_rule(&p);
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -688,6 +845,9 @@ fn add_block_rule(_path: &str) -> Result<(), String> {
 fn remove_block_rule(_path: &str) -> Result<(), String> {
     Err("防火墙阻断仅支持 Windows".into())
 }
+
+#[cfg(not(windows))]
+fn cleanup_all_rules() {}
 
 /// Make sure the logon task may start on battery and has no time limit.
 /// Runs only from the elevated background instance; failures are ignored.
@@ -710,37 +870,80 @@ fn file_name(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
+fn applied_has(applied: &BTreeSet<String>, path: &str) -> bool {
+    applied.contains(&path.to_ascii_lowercase())
+}
+
+fn applied_insert(applied: &mut BTreeSet<String>, path: &str) {
+    applied.insert(path.to_ascii_lowercase());
+}
+
+fn applied_remove(applied: &mut BTreeSet<String>, path: &str) {
+    applied.remove(&path.to_ascii_lowercase());
+}
+
 /// Write block rules for every known target path not yet covered.
 /// Called on every denied cycle so newly discovered paths are picked up.
 fn enforce_block(rt: &mut Runtime) {
     let paths = guard_paths(&rt.config);
+    if paths.is_empty() {
+        rt.blocked = Some(false);
+        rt.block_error = Some(
+            "尚未登记任何目标程序路径，请先启动一次 Codex / Claude，或在面板中添加程序".into(),
+        );
+        return;
+    }
+
     let mut errors = Vec::new();
     for p in &paths {
-        if rt.applied.contains(p) {
+        if applied_has(&rt.applied, p) {
             continue;
         }
         match add_block_rule(p) {
             Ok(()) => {
-                rt.applied.insert(p.clone());
+                applied_insert(&mut rt.applied, p);
             }
             Err(e) => errors.push(format!("{}：{}", file_name(p), e)),
         }
     }
-    rt.blocked = Some(true);
-    rt.block_error = if paths.is_empty() {
-        Some("尚未登记任何目标程序路径，请先启动一次 Codex / Claude，或在面板中添加程序".into())
-    } else if errors.is_empty() {
-        None
+
+    let covered = paths
+        .iter()
+        .filter(|p| applied_has(&rt.applied, p))
+        .count();
+    if covered == 0 {
+        rt.blocked = Some(false);
+        rt.block_error = Some(format!(
+            "阻断规则写入失败（需要管理员权限）：{}",
+            errors.join("；")
+        ));
+    } else if covered < paths.len() {
+        rt.blocked = Some(true);
+        rt.block_error = Some(format!(
+            "部分阻断规则写入失败（{}/{} 未生效）：{}",
+            paths.len() - covered,
+            paths.len(),
+            errors.join("；")
+        ));
     } else {
-        Some(format!("部分阻断规则写入失败：{}", errors.join("；")))
-    };
+        rt.blocked = Some(true);
+        rt.block_error = None;
+    }
 }
 
 // ---------- decision making ----------
 
-/// Applies a check result. Returns true when the window should pop up (new block).
-fn apply_verdict(shared: &Shared, verdict: Verdict) -> bool {
+enum ApplyOutcome {
+    Stale,
+    Done { show_window: bool },
+}
+
+/// Applies a check result if `epoch` matches the current config epoch.
+fn apply_verdict(shared: &Shared, verdict: Verdict, epoch: u64) -> ApplyOutcome {
     let mut rt = lock(shared);
+    if rt.check_epoch != epoch {
+        return ApplyOutcome::Stale;
+    }
     rt.checked_at = now_secs();
     match verdict {
         Verdict::Allowed { ip, geo } => {
@@ -753,17 +956,35 @@ fn apply_verdict(shared: &Shared, verdict: Verdict) -> bool {
             rt.public_ip = Some(ip.clone());
             rt.country_code = Some(code.clone());
             rt.country = Some(country.clone());
+
+            let mut remove_errors = Vec::new();
             if rt.blocked != Some(false) {
                 for p in all_rule_paths(&rt.config) {
-                    let _ = remove_block_rule(&p);
+                    match remove_block_rule(&p) {
+                        Ok(()) => applied_remove(&mut rt.applied, &p),
+                        Err(e) => remove_errors.push(format!("{}：{}", file_name(&p), e)),
+                    }
                 }
-                rt.applied.clear();
-                rt.blocked = Some(false);
-                push_log(
-                    &mut rt,
-                    "ok",
-                    format!("出口国家 {country}（{code}）符合允许范围，目标软件可以联网"),
-                );
+                if remove_errors.is_empty() {
+                    rt.applied.clear();
+                    rt.blocked = Some(false);
+                    rt.block_error = None;
+                    push_log(
+                        &mut rt,
+                        "ok",
+                        format!("出口国家 {country}（{code}）符合允许范围，目标软件可以联网"),
+                    );
+                } else {
+                    rt.blocked = Some(!rt.applied.is_empty());
+                    let msg = format!(
+                        "阻断规则移除失败（需要管理员权限）：{}",
+                        remove_errors.join("；")
+                    );
+                    rt.block_error = Some(msg.clone());
+                    push_log(&mut rt, "error", msg);
+                }
+            } else {
+                rt.block_error = None;
             }
 
             // Egress stability: same IP, allowed country, consecutive checks.
@@ -791,10 +1012,13 @@ fn apply_verdict(shared: &Shared, verdict: Verdict) -> bool {
             }
             rt.spoof_tz = timezone;
 
-            rt.block_error = None;
             rt.state = "protected".into();
-            rt.message = format!("出口国家 {code} 符合允许范围，目标程序可以正常联网");
-            false
+            rt.message = if rt.block_error.is_some() {
+                format!("出口国家 {code} 符合允许范围，但部分阻断规则未能自动移除")
+            } else {
+                format!("出口国家 {code} 符合允许范围，目标程序可以正常联网")
+            };
+            ApplyOutcome::Done { show_window: false }
         }
         Verdict::Denied { ip, geo } => {
             let Geo { code, country, .. } = geo;
@@ -803,46 +1027,63 @@ fn apply_verdict(shared: &Shared, verdict: Verdict) -> bool {
             rt.public_ip = Some(ip);
             rt.country_code = Some(code.clone());
             rt.country = Some(country.clone());
-            let newly = rt.blocked != Some(true);
+            let was_denied = rt.state == "blocked";
             enforce_block(&mut rt);
             let allowed = rt.config.allowed_country.clone();
             rt.state = "blocked".into();
-            rt.message = format!(
-                "当前 VPN 已断开或出口不在允许范围：实际出口 {country}（{code}），允许 {allowed}。已断开目标程序联网"
-            );
-            if newly {
+            rt.message = if rt.blocked == Some(true) {
+                format!(
+                    "当前 VPN 已断开或出口不在允许范围：实际出口 {country}（{code}），允许 {allowed}。已断开目标程序联网"
+                )
+            } else {
+                format!(
+                    "当前 VPN 已断开或出口不在允许范围：实际出口 {country}（{code}），允许 {allowed}。阻断规则尚未生效"
+                )
+            };
+            if !was_denied {
                 let msg = rt.message.clone();
                 push_log(&mut rt, "error", msg);
-                return true;
+                return ApplyOutcome::Done { show_window: true };
             }
-            false
+            ApplyOutcome::Done { show_window: false }
         }
         Verdict::Unknown(err) => {
             rt.fail_streak = rt.fail_streak.saturating_add(1);
             reset_stability(&mut rt);
             if rt.fail_streak >= FAIL_CLOSED_AFTER {
-                let newly = rt.blocked != Some(true);
+                let already_alerted =
+                    rt.state == "blocked" || (rt.state == "unknown" && rt.blocked == Some(true));
                 enforce_block(&mut rt);
                 rt.state = "unknown".into();
-                rt.message = format!(
-                    "无法确认出口国家（已连续失败 {} 次），已断开目标程序联网以防泄露：{err}",
-                    rt.fail_streak
-                );
-                if newly {
+                rt.message = if rt.blocked == Some(true) {
+                    format!(
+                        "无法确认出口国家（已连续失败 {} 次），已断开目标程序联网以防泄露：{err}",
+                        rt.fail_streak
+                    )
+                } else {
+                    format!(
+                        "无法确认出口国家（已连续失败 {} 次），且未能写入阻断规则：{err}",
+                        rt.fail_streak
+                    )
+                };
+                if !already_alerted {
                     let msg = rt.message.clone();
                     push_log(&mut rt, "error", msg);
-                    return true;
+                    return ApplyOutcome::Done { show_window: true };
                 }
+            } else if rt.blocked == Some(true) {
+                rt.message = format!(
+                    "出口国家检测暂时失败（{}/{}），目标程序保持阻断：{err}",
+                    rt.fail_streak, FAIL_CLOSED_AFTER
+                );
             } else {
-                if rt.blocked != Some(true) {
-                    rt.state = "unknown".into();
-                }
+                rt.state = "unknown".into();
                 rt.message = format!(
                     "出口国家检测失败（{}/{}），再失败一次将断开目标程序：{err}",
                     rt.fail_streak, FAIL_CLOSED_AFTER
                 );
             }
-            false
+            ApplyOutcome::Done { show_window: false }
         }
     }
 }
@@ -881,21 +1122,27 @@ async fn monitor_loop(app: AppHandle, shared: Arc<Shared>) {
 
     let mut cycle: u64 = 0;
     loop {
-        let (allowed, interval) = {
+        let (allowed, interval, epoch) = {
             let rt = lock(&shared);
             (
                 rt.config.allowed_country.clone(),
                 rt.config.interval_seconds.clamp(3, 60),
+                rt.check_epoch,
             )
         };
-        if cycle % 6 == 0 {
-            refresh_targets(&shared);
+        if cycle % 2 == 0 {
+            refresh_targets(&shared).await;
         }
         cycle += 1;
 
         let verdict = evaluate(&client, &shared, &allowed).await;
-        if apply_verdict(&shared, verdict) {
-            show_main(&app);
+        match apply_verdict(&shared, verdict, epoch) {
+            ApplyOutcome::Stale => continue,
+            ApplyOutcome::Done { show_window } => {
+                if show_window {
+                    show_main(&app);
+                }
+            }
         }
         let snap = snapshot(&lock(&shared));
         let _ = app.emit("guard-status", snap);
@@ -923,9 +1170,15 @@ fn set_allowed_country(
     }
     {
         let mut rt = lock(&shared);
-        rt.config.allowed_country = code.clone();
-        save_config(&shared.config_path, &rt.config)?;
-        push_log(&mut rt, "ok", format!("允许出口国家已设为 {code}"));
+        if !rt.config.allowed_country.eq_ignore_ascii_case(&code) {
+            rt.config.allowed_country = code.clone();
+            rt.check_epoch = rt.check_epoch.wrapping_add(1);
+            reset_stability(&mut rt);
+            rt.state = "starting".into();
+            rt.message = format!("允许出口国家已改为 {code}，正在重新确认…");
+            save_config(&shared.config_path, &rt.config)?;
+            push_log(&mut rt, "ok", format!("允许出口国家已设为 {code}"));
+        }
     }
     shared.wake.notify_one();
     Ok(snapshot(&lock(&shared)))
@@ -995,6 +1248,9 @@ fn add_target(
             guard,
             spoof,
         });
+        if guard && (rt.blocked == Some(true) || rt.state == "blocked" || rt.state == "unknown") {
+            enforce_block(&mut rt);
+        }
         save_config(&shared.config_path, &rt.config)?;
         push_log(
             &mut rt,
@@ -1018,7 +1274,8 @@ fn remove_target(path: String, shared: State<'_, Arc<Shared>>) -> Result<GuardSt
             return Err("只能移除自己添加的程序".into());
         }
         let _ = remove_block_rule(&path);
-        rt.applied.retain(|p| !same_path(p, &path));
+        applied_remove(&mut rt.applied, &path);
+        rt.launches.retain(|l| !same_path(&l.path, &path));
         save_config(&shared.config_path, &rt.config)?;
         push_log(
             &mut rt,
@@ -1053,7 +1310,12 @@ fn set_target_flags(
         if guard_was_on && !guard {
             // Guard switched off: lift this program's block rule right away.
             let _ = remove_block_rule(&path);
-            rt.applied.retain(|p| !same_path(p, &path));
+            applied_remove(&mut rt.applied, &path);
+        } else if !guard_was_on
+            && guard
+            && (rt.blocked == Some(true) || rt.state == "blocked" || rt.state == "unknown")
+        {
+            enforce_block(&mut rt);
         }
         save_config(&shared.config_path, &rt.config)?;
     }
@@ -1067,7 +1329,7 @@ async fn pick_file() -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(|| {
         #[cfg(windows)]
         {
-            let script = "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = 'Programs (*.exe)|*.exe'; $d.Title = 'ProxyGuard'; if ($d.ShowDialog() -eq 'OK') { $d.FileName }";
+            let script = "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = 'Programs (*.exe)|*.exe'; $d.Title = 'ProxyGuard'; $r = $d.ShowDialog($f); $f.Dispose(); if ($r -eq 'OK') { $d.FileName }";
             let text = run_ps(script, true).map_err(|e| format!("无法打开文件选择器：{e}"))?;
             let picked = text.lines().next().map(|l| l.trim().to_string()).unwrap_or_default();
             Ok(if picked.is_empty() { None } else { Some(picked) })
@@ -1101,26 +1363,40 @@ fn launch_with_tz(path: &str, tz: &str) -> Result<(), String> {
     }
     let dir = Path::new(path)
         .parent()
-        .map(|p| p.to_string_lossy().to_string())
         .ok_or("无法确定程序所在目录")?;
-    if dir.contains('"') {
-        return Err("路径包含不支持的字符".into());
-    }
-    // `set TZ=…&&` has no space before `&&`, so the value carries no trailing blank.
-    let inner = format!("cmd.exe /c set TZ={tz}&& start \\\"\\\" /d \\\"{dir}\\\" \\\"{path}\\\"");
-    let arg = format!("/trustlevel:0x20000 \"{inner}\"");
+    // `validate_exe_path` guarantees `path` has no `"` and ends in `.exe` (never `\`),
+    // so wrapping it inside `runas`'s second arg avoids both `cmd.exe` and unquoted-path issues.
+    let arg = format!("/trustlevel:0x20000 \"\\\"{path}\\\"\"");
     let out = Command::new("runas.exe")
         .raw_arg(arg)
+        .current_dir(dir)
+        .env("TZ", tz)
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("无法执行 runas：{e}"))?;
     if out.status.success() {
         Ok(())
     } else {
-        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let mut msg = String::new();
+        for buf in [&out.stderr, &out.stdout] {
+            if let Ok(s) = std::str::from_utf8(buf) {
+                let trimmed = s.trim();
+                if !trimmed.is_empty() {
+                    if !msg.is_empty() {
+                        msg.push(' ');
+                    }
+                    msg.push_str(trimmed);
+                }
+            }
+        }
         Err(format!(
-            "启动失败（runas 退出码 {:?}）{text}",
-            out.status.code()
+            "启动失败（runas 退出码 {:?}）{}",
+            out.status.code(),
+            if msg.is_empty() {
+                String::new()
+            } else {
+                format!("：{msg}")
+            }
         ))
     }
 }
@@ -1219,10 +1495,19 @@ pub fn run() {
     let background = args.iter().any(|a| a == "--background");
     let cleanup = args.iter().any(|a| a == "--cleanup");
 
+    // Used by the uninstaller: remove every block rule before Tauri/single-instance starts.
+    if cleanup {
+        cleanup_all_rules();
+        return;
+    }
+
     tauri::Builder::default()
-        // A second launch (e.g. from the Start menu) just brings the existing window forward.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main(app)
+        // A second launch (e.g. from the Start menu) just brings the existing window forward,
+        // unless invoked with `--background`.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !args.iter().any(|a| a == "--background") {
+                show_main(app);
+            }
         }))
         .on_window_event(|window, event| {
             // Closing the window hides it; the guard keeps running in the tray.
@@ -1245,14 +1530,6 @@ pub fn run() {
         .setup(move |app| {
             let config_path = app.path().app_config_dir()?.join("guard.json");
 
-            // Used by the uninstaller: remove every block rule we ever created, then exit.
-            if cleanup {
-                for p in all_rule_paths(&load_config(&config_path)) {
-                    let _ = remove_block_rule(&p);
-                }
-                std::process::exit(0);
-            }
-
             let shared = Arc::new(Shared {
                 runtime: Mutex::new(Runtime::new(load_config(&config_path))),
                 wake: Notify::new(),
@@ -1269,4 +1546,103 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running ProxyGuard");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_shared(config: Config) -> Shared {
+        let dir = std::env::temp_dir().join("proxyguard_unit_tests");
+        Shared {
+            runtime: Mutex::new(Runtime::new(config)),
+            wake: Notify::new(),
+            config_path: dir.join("guard.json"),
+        }
+    }
+
+    #[test]
+    fn rule_name_is_case_insensitive_and_stable() {
+        assert_eq!(
+            rule_name(r"C:\Tools\Codex.exe"),
+            rule_name(r"c:\tools\codex.exe")
+        );
+        assert!(rule_name(r"C:\Tools\Codex.exe").starts_with(RULE_PREFIX));
+    }
+
+    #[test]
+    fn validate_exe_path_rejects_bad_inputs_and_accepts_current_exe() {
+        assert!(validate_exe_path("").is_err());
+        assert!(validate_exe_path("codex.exe").is_err());
+        assert!(validate_exe_path(r"C:\Tools\app.txt").is_err());
+        assert!(validate_exe_path(r#"C:\Tools\bad&app.exe"#).is_err());
+        let me = std::env::current_exe().unwrap();
+        let me_str = me.to_string_lossy().to_string();
+        assert_eq!(validate_exe_path(&format!("  \"{me_str}\"  ")).unwrap(), me_str);
+    }
+
+    #[test]
+    fn enforce_block_empty_paths_does_not_claim_blocked() {
+        let mut rt = Runtime::new(Config::default());
+        enforce_block(&mut rt);
+        assert_eq!(rt.blocked, Some(false));
+        assert!(rt.block_error.is_some());
+    }
+
+    #[test]
+    fn apply_verdict_discards_stale_epoch() {
+        let shared = test_shared(Config::default());
+        {
+            let mut rt = lock(&shared);
+            rt.check_epoch = 2;
+        }
+        let outcome = apply_verdict(
+            &shared,
+            Verdict::Allowed {
+                ip: "1.2.3.4".into(),
+                geo: Geo {
+                    code: "US".into(),
+                    country: "United States".into(),
+                    timezone: Some("America/New_York".into()),
+                },
+            },
+            1,
+        );
+        assert!(matches!(outcome, ApplyOutcome::Stale));
+        assert_eq!(lock(&shared).state, "starting");
+    }
+
+    #[test]
+    fn unknown_streak_while_already_blocked_keeps_consistent_message() {
+        let shared = test_shared(Config::default());
+        {
+            let mut rt = lock(&shared);
+            rt.blocked = Some(true);
+            rt.state = "blocked".into();
+        }
+        let outcome = apply_verdict(&shared, Verdict::Unknown("timeout".into()), 0);
+        assert!(matches!(outcome, ApplyOutcome::Done { show_window: false }));
+        let rt = lock(&shared);
+        assert_eq!(rt.state, "blocked");
+        assert!(rt.message.contains("保持阻断"));
+    }
+
+    #[test]
+    fn save_and_load_config_roundtrip() {
+        let dir = std::env::temp_dir().join(format!("proxyguard_test_{}", std::process::id()));
+        let path = dir.join("guard.json");
+        let mut cfg = Config::default();
+        cfg.allowed_country = "JP".into();
+        cfg.custom_targets.push(CustomTarget {
+            path: r"C:\Tools\demo.exe".into(),
+            guard: true,
+            spoof: false,
+        });
+        save_config(&path, &cfg).unwrap();
+        let loaded = load_config(&path);
+        assert_eq!(loaded.allowed_country, "JP");
+        assert_eq!(loaded.custom_targets.len(), 1);
+        assert!(!loaded.custom_targets[0].spoof);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

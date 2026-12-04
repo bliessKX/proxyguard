@@ -5,6 +5,7 @@
 
 !macro NSIS_HOOK_PREINSTALL
   nsExec::ExecToLog `taskkill /F /IM proxyguard.exe`
+  Sleep 300
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -14,6 +15,7 @@
 
 !macro NSIS_HOOK_PREUNINSTALL
   nsExec::ExecToLog `taskkill /F /IM proxyguard.exe`
+  Sleep 300
   ; Remove every firewall block rule the guard created, then the logon task.
   nsExec::ExecToLog `"$INSTDIR\proxyguard.exe" --cleanup`
   nsExec::ExecToLog `schtasks /Delete /TN "ProxyGuard" /F`

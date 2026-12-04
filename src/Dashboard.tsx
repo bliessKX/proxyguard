@@ -81,12 +81,18 @@ function Hero({ status, onCountryChange }: Pick<Props, "status" | "onCountryChan
   const options = COUNTRIES.some(([c]) => c === status.allowedCountry)
     ? COUNTRIES
     : [...COUNTRIES, [status.allowedCountry, status.allowedCountry] as [string, string]];
+  const headline =
+    !status.blocked && status.blockError && (status.state === "blocked" || status.state === "unknown")
+      ? status.state === "blocked"
+        ? "VPN 已断开，但阻断规则未生效"
+        : "无法确认出口国家，且阻断规则未生效"
+      : HEADLINE[status.state];
 
   return (
     <section className="hero" data-state={status.state} aria-live="polite">
       <Dial state={status.state} />
       <div className="hero-body">
-        <h2 className="hero-title">{HEADLINE[status.state]}</h2>
+        <h2 className="hero-title">{headline}</h2>
         <p className="hero-message">{status.message}</p>
         {status.blockError && <p className="block-error">{status.blockError}</p>}
         <dl className="facts">
@@ -153,7 +159,10 @@ function TargetItem({
   actions: TargetActions;
 }) {
   const launch = status.launches.find((l) => l.path.toLowerCase() === row.path.toLowerCase());
-  const stale = !!launch && !!status.spoofTimezone && launch.timezone !== status.spoofTimezone;
+  const stale =
+    !!launch &&
+    row.running &&
+    (!status.spoofTimezone || launch.timezone !== status.spoofTimezone);
   const canLaunch = row.spoof && status.spoofReady;
   return (
     <li>
@@ -216,11 +225,18 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
   const [spoof, setSpoof] = useState(true);
   const [procs, setProcs] = useState<TargetProcess[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [filter, setFilter] = useState("");
 
   async function browse() {
-    const picked = await actions.pickFile();
-    if (picked) setPath(picked);
+    if (picking) return;
+    setPicking(true);
+    try {
+      const picked = await actions.pickFile();
+      if (picked) setPath(picked);
+    } finally {
+      setPicking(false);
+    }
   }
 
   async function submit() {
@@ -233,8 +249,12 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
       return;
     }
     setLoading(true);
-    setProcs(await actions.listProcesses());
-    setLoading(false);
+    try {
+      const list = await actions.listProcesses();
+      if (list !== null) setProcs(list);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const registered = new Set(status.targets.map((t) => t.path.toLowerCase()));
@@ -254,7 +274,9 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
           onChange={(e) => setPath(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
         />
-        <button className="btn" type="button" onClick={browse}>浏览…</button>
+        <button className="btn" type="button" onClick={browse} disabled={picking}>
+          {picking ? "选择中…" : "浏览…"}
+        </button>
         <button className="btn btn-primary" type="button" onClick={submit} disabled={!path.trim()}>
           添加
         </button>
@@ -305,12 +327,17 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
 function Targets({ status, actions }: { status: GuardStatus; actions: TargetActions }) {
   const rows = status.targets;
   const guarded = rows.filter((r) => r.guard).length;
-  const tone = status.blocked ? "block" : guarded > 0 ? "ok" : "idle";
+  const blockFailed = !status.blocked && !!status.blockError && (status.state === "blocked" || status.state === "unknown");
+  const tone = status.blocked || blockFailed || !!status.blockError ? "block" : guarded > 0 ? "ok" : "idle";
   const toneText = status.blocked
     ? "阻断规则已生效"
-    : guarded > 0
-      ? "未阻断"
-      : "尚未登记程序路径";
+    : blockFailed
+      ? "阻断规则未生效"
+      : status.blockError
+        ? "阻断规则状态异常"
+        : guarded > 0
+          ? "未阻断"
+          : "尚未登记程序路径";
 
   return (
     <section className="panel" aria-labelledby="targets-title">

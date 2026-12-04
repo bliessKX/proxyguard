@@ -104,8 +104,7 @@ body {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 18%, transparent);
   transition: background-color .4s, box-shadow .4s;
 }
-.app[data-state="blocked"] .brand-mark,
-.app[data-state="unknown"] .brand-mark {
+.app[data-state="blocked"] .brand-mark {
   background: var(--coral);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--coral) 18%, transparent);
 }
