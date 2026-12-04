@@ -47,7 +47,7 @@
 
 ProxyGuard è un demone desktop di Windows. Rileva continuamente il paese di esportazione della rete pubblica locale. Una volta rilevato che l'esportazione non rientra nell'intervallo consentito (in genere a causa della disconnessione della VPN o di un errore di rilevamento), scrive immediatamente le regole di blocco in uscita di Windows Firewall per il programma di destinazione specificato e visualizza un messaggio; una volta ripristinata l'esportazione, le regole vengono automaticamente revocate e il programma viene ricollegato a Internet.
 
-`codex.exe` e `claude.exe` sono protetti per impostazione predefinita. A partire dalla 0.5.0 è possibile aggiungere qualsiasi `.exe` e viene fornito "avvio della coerenza del fuso orario"; a partire dalla versione 0.5.1 sono supportati gli aggiornamenti automatici con verifica della firma.
+`codex.exe` e `claude.exe` sono protetti per impostazione predefinita. A partire dalla 0.5.0 è possibile aggiungere qualsiasi `.exe` e viene fornito "avvio della coerenza del fuso orario"; a partire dalla versione 0.5.2 sono supportati gli aggiornamenti automatici con verifica della firma.
 
 > [!IMPORTANTE]
 > Questo è un guardrail **a livello di programma** con chiusura in caso di guasto, non un interruttore a livello di kernel a perdite zero. L'intervallo di rilevamento è di 5 secondi, la scrittura delle regole richiede tempo e le connessioni stabilite potrebbero non essere interrotte immediatamente. Si prega di leggere i limiti noti prima dell'uso.
@@ -67,11 +67,11 @@ ProxyGuard è un demone desktop di Windows. Rileva continuamente il paese di esp
 
 ### 1. Installazione
 
-Scarica `ProxyGuard_0.5.1_x64-setup.exe` da [Releases](https://github.com/bliessKX/proxyguard/releases/latest) ed eseguilo, fai clic su "Sì" nella finestra pop-up UAC. Questa è l'unica autorizzazione di amministratore richiesta per scrivere regole firewall e registrare attività pianificate con avvio automatico.
+Scarica `ProxyGuard_0.5.2_x64-setup.exe` da [Releases](https://github.com/bliessKX/proxyguard/releases/latest) ed eseguilo, fai clic su "Sì" nella finestra pop-up UAC. Questa è l'unica autorizzazione di amministratore richiesta per scrivere regole firewall e registrare attività pianificate con avvio automatico.
 
 Una volta completata l'installazione, il processo del demone viene eseguito automaticamente e l'icona nella barra delle applicazioni è permanente.
 
-> Utenti che hanno installato la versione 0.5.0: 0.5.0 **non dispone di un programma di aggiornamento integrato**, installare manualmente la versione 0.5.1 una volta, quindi si aggiornerà automaticamente. Disinstallando la vecchia versione non si perderà la configurazione (`guard.json` si trova in AppData).
+> Utenti che hanno installato la versione 0.5.0: 0.5.0 **non dispone di un programma di aggiornamento integrato**, installare manualmente la versione 0.5.2 una volta, quindi si aggiornerà automaticamente. Disinstallando la vecchia versione non si perderà la configurazione (`guard.json` si trova in AppData).
 
 ### 2. Imposta i paesi di esportazione consentiti
 
@@ -112,7 +112,7 @@ Una volta superata la determinazione della stabilità dell'esportazione, il pann
 
 ## Aggiornamento automatico
 
-A partire dalla versione 0.5.1, l'applicazione controlla silenziosamente gli aggiornamenti all'avvio ed è anche possibile fare clic manualmente su "Verifica aggiornamenti" nella parte superiore del pannello. Dopo aver scoperto la nuova versione, fai clic su "Aggiorna ora" per completare automaticamente il download, la verifica della firma, l'installazione e il riavvio.
+A partire dalla versione 0.5.2, l'applicazione controlla silenziosamente gli aggiornamenti all'avvio ed è anche possibile fare clic manualmente su "Verifica aggiornamenti" nella parte superiore del pannello. Dopo aver scoperto la nuova versione, fai clic su "Aggiorna ora" per completare automaticamente il download, la verifica della firma, l'installazione e il riavvio.
 
 - Fonte aggiornamento: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Utilizza la verifica della firma minisign dell'aggiornamento Tauri, la chiave pubblica è incorporata in `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ Il manutentore rilascia una nuova versione: modifica in modo sincrono i tre nume
 
 ## Documentazione
 
-- [Cronologia aggiornamenti (CHANGELOG)](../CHANGELOG.md) — Il testo completo del README originale, che registra la descrizione dettagliata e le modifiche di ciascuna versione di 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Cronologia aggiornamenti (CHANGELOG)](../CHANGELOG.md) — Il testo completo del README originale, che registra la descrizione dettagliata e le modifiche di ciascuna versione di 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Documento multilingue](README.md): traduzione in 23 lingue tra cui inglese, cinese tradizionale e giapponese
 - Costruisci dalla fonte
 - confini conosciuti
@@ -157,9 +157,9 @@ XXCODICE1XX
 ## Domande frequenti
 
 <details>
-<summary>È possibile aggiornare automaticamente 0.5.0 alla versione 0.5.1?</summary>
+<summary>È possibile aggiornare automaticamente 0.5.0 alla versione 0.5.2?</summary>
 
-No. 0.5.0 non dispone di un aggiornamento integrato. Installare manualmente la versione 0.5.1 una volta e successivamente controllerà automaticamente la presenza di aggiornamenti. Le versioni a partire dalla 0.5.1 supportano gli aggiornamenti automatici.
+No. 0.5.0 non dispone di un aggiornamento integrato. Installare manualmente la versione 0.5.2 una volta e successivamente controllerà automaticamente la presenza di aggiornamenti. Le versioni a partire dalla 0.5.2 supportano gli aggiornamenti automatici.
 
 </details>
 

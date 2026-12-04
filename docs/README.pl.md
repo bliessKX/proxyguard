@@ -47,7 +47,7 @@
 
 ProxyGuard to demon pulpitu systemu Windows. W sposób ciągły wykrywa kraj eksportu lokalnej sieci publicznej. Gdy wykryje, że eksport nie mieści się w dozwolonym zakresie (zwykle z powodu rozłączenia VPN lub niepowodzenia wykrywania), natychmiast zapisuje reguły blokowania ruchu wychodzącego Zapory systemu Windows dla określonego programu docelowego i wyświetla monit; po przywróceniu eksportu reguły są automatycznie anulowane, a program ponownie łączy się z Internetem.
 
-`codex.exe` i `claude.exe` są domyślnie chronione. Począwszy od wersji 0.5.0 można dodać dowolny `.exe` i zapewnione jest „uruchamianie spójności strefy czasowej”; począwszy od wersji 0.5.1 obsługiwane są automatyczne aktualizacje z weryfikacją podpisu.
+`codex.exe` i `claude.exe` są domyślnie chronione. Począwszy od wersji 0.5.0 można dodać dowolny `.exe` i zapewnione jest „uruchamianie spójności strefy czasowej”; począwszy od wersji 0.5.2 obsługiwane są automatyczne aktualizacje z weryfikacją podpisu.
 
 > [!WAŻNE]
 > To jest **na poziomie programu** zabezpieczenie przed awarią, a nie przełącznik na poziomie jądra o zerowym wycieku. Interwał wykrywania wynosi 5 sekund, pisanie reguł jest czasochłonne, a nawiązane połączenia nie mogą zostać natychmiast przerwane. Przed użyciem należy zapoznać się ze znanymi granicami.
@@ -67,11 +67,11 @@ ProxyGuard to demon pulpitu systemu Windows. W sposób ciągły wykrywa kraj eks
 
 ### 1. Instalacja
 
-Pobierz `ProxyGuard_0.5.1_x64-setup.exe` z [Releases](https://github.com/bliessKX/proxyguard/releases/latest) i uruchom go, kliknij „Tak” w wyskakującym oknie UAC. Jest to jedyne uprawnienie administratora wymagane do pisania reguł zapory sieciowej i rejestrowania zaplanowanych zadań automatycznego uruchamiania.
+Pobierz `ProxyGuard_0.5.2_x64-setup.exe` z [Releases](https://github.com/bliessKX/proxyguard/releases/latest) i uruchom go, kliknij „Tak” w wyskakującym oknie UAC. Jest to jedyne uprawnienie administratora wymagane do pisania reguł zapory sieciowej i rejestrowania zaplanowanych zadań automatycznego uruchamiania.
 
 Po zakończeniu instalacji proces demona uruchamia się automatycznie, a ikona w zasobniku pozostaje stała.
 
-> Użytkownicy, którzy zainstalowali wersję 0.5.0: 0.5.0 **nie ma wbudowanego aktualizatora**, należy raz zainstalować wersję 0.5.1 ręcznie, a aktualizacja zostanie automatycznie zaktualizowana. Odinstalowanie starej wersji nie spowoduje utraty konfiguracji (`guard.json` znajduje się w AppData).
+> Użytkownicy, którzy zainstalowali wersję 0.5.0: 0.5.0 **nie ma wbudowanego aktualizatora**, należy raz zainstalować wersję 0.5.2 ręcznie, a aktualizacja zostanie automatycznie zaktualizowana. Odinstalowanie starej wersji nie spowoduje utraty konfiguracji (`guard.json` znajduje się w AppData).
 
 ### 2. Ustaw dozwolone kraje eksportu
 
@@ -112,7 +112,7 @@ Po pozytywnym wyniku sprawdzenia stabilności eksportu na panelu wyświetli się
 
 ## Automatyczna aktualizacja
 
-Począwszy od wersji 0.5.1, aplikacja dyskretnie sprawdza dostępność aktualizacji po uruchomieniu. Możesz także ręcznie kliknąć „Sprawdź aktualizacje” u góry panelu. Po odkryciu nowej wersji kliknij „Aktualizuj teraz”, aby automatycznie zakończyć pobieranie, weryfikację podpisu, instalację i ponowne uruchomienie.
+Począwszy od wersji 0.5.2, aplikacja dyskretnie sprawdza dostępność aktualizacji po uruchomieniu. Możesz także ręcznie kliknąć „Sprawdź aktualizacje” u góry panelu. Po odkryciu nowej wersji kliknij „Aktualizuj teraz”, aby automatycznie zakończyć pobieranie, weryfikację podpisu, instalację i ponowne uruchomienie.
 
 - Źródło aktualizacji: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Użyj weryfikacji podpisu minisign aktualizatora Tauri, klucz publiczny jest wbudowany w `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ Opiekun wydaje nową wersję: synchronicznie zmodyfikuj trzy numery wersji `pack
 
 ## Dokumentacja
 
-- [Historia aktualizacji (CHANGELOG)](../CHANGELOG.md) — Pełny tekst oryginalnego pliku README, zawierający szczegółowy opis i zmiany każdej wersji 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Historia aktualizacji (CHANGELOG)](../CHANGELOG.md) — Pełny tekst oryginalnego pliku README, zawierający szczegółowy opis i zmiany każdej wersji 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Dokument wielojęzyczny](README.md) — Tłumaczenie na 23 języki, w tym angielski, chiński tradycyjny i japoński
 - Kompiluj ze źródła
 - znane granice
@@ -157,9 +157,9 @@ XXKOD1XX
 ## Często zadawane pytania
 
 <details>
-<summary>Czy 0.5.0 można automatycznie zaktualizować do wersji 0.5.1?</summary>
+<summary>Czy 0.5.0 można automatycznie zaktualizować do wersji 0.5.2?</summary>
 
-Nr 0.5.0 nie ma wbudowanego aktualizatora. Zainstaluj raz ręcznie wersję 0.5.1, a później automatycznie sprawdzi ona dostępność aktualizacji. Wersje począwszy od 0.5.1 obsługują automatyczne aktualizacje.
+Nr 0.5.0 nie ma wbudowanego aktualizatora. Zainstaluj raz ręcznie wersję 0.5.2, a później automatycznie sprawdzi ona dostępność aktualizacji. Wersje począwszy od 0.5.2 obsługują automatyczne aktualizacje.
 
 </details>
 

@@ -47,7 +47,7 @@
 
 ProxyGuard adalah daemon desktop Windows. Ini terus mendeteksi negara pengekspor jaringan publik lokal. Setelah ditemukan bahwa ekspor tidak berada dalam kisaran yang diizinkan (biasanya karena pemutusan koneksi VPN atau kegagalan deteksi), ia segera menulis aturan pemblokiran keluar Windows Firewall untuk program target yang ditentukan dan memunculkan prompt; setelah ekspor dipulihkan, aturan secara otomatis dicabut dan program dihubungkan kembali ke Internet.
 
-`codex.exe` dan `claude.exe` dilindungi secara default. Mulai dari 0.5.0, `.exe` apa pun dapat ditambahkan dan "startup konsistensi zona waktu" disediakan; mulai dari 0.5.1, pembaruan otomatis dengan verifikasi tanda tangan didukung.
+`codex.exe` dan `claude.exe` dilindungi secara default. Mulai dari 0.5.0, `.exe` apa pun dapat ditambahkan dan "startup konsistensi zona waktu" disediakan; mulai dari 0.5.2, pembaruan otomatis dengan verifikasi tanda tangan didukung.
 
 > [!PENTING]
 > Ini adalah pagar pembatas **tingkat program** yang gagal ditutup, bukan saklar tingkat kernel tanpa kebocoran. Interval deteksi adalah 5 detik, penulisan aturan memerlukan waktu, dan koneksi yang terjalin mungkin tidak langsung terputus. Harap baca batasan yang diketahui sebelum digunakan.
@@ -67,11 +67,11 @@ ProxyGuard adalah daemon desktop Windows. Ini terus mendeteksi negara pengekspor
 
 ### 1. Instalasi
 
-Unduh `ProxyGuard_0.5.1_x64-setup.exe` dari [Rilis](https://github.com/bliessKX/proxyguard/releases/latest) dan jalankan, klik "Ya" di jendela pop-up UAC. Ini adalah satu-satunya otorisasi administrator yang diperlukan untuk menulis aturan firewall dan mendaftarkan tugas terjadwal yang dimulai secara otomatis.
+Unduh `ProxyGuard_0.5.2_x64-setup.exe` dari [Rilis](https://github.com/bliessKX/proxyguard/releases/latest) dan jalankan, klik "Ya" di jendela pop-up UAC. Ini adalah satu-satunya otorisasi administrator yang diperlukan untuk menulis aturan firewall dan mendaftarkan tugas terjadwal yang dimulai secara otomatis.
 
 Setelah instalasi selesai, proses daemon berjalan secara otomatis dan icon tray bersifat permanen.
 
-> Pengguna yang telah menginstal 0.5.0: 0.5.0 **tidak memiliki pembaru bawaan**, silakan instal 0.5.1 secara manual satu kali, dan kemudian akan diperbarui secara otomatis. Menghapus instalasi versi lama tidak akan kehilangan konfigurasi (`guard.json` terletak di AppData).
+> Pengguna yang telah menginstal 0.5.0: 0.5.0 **tidak memiliki pembaru bawaan**, silakan instal 0.5.2 secara manual satu kali, dan kemudian akan diperbarui secara otomatis. Menghapus instalasi versi lama tidak akan kehilangan konfigurasi (`guard.json` terletak di AppData).
 
 ### 2. Tetapkan negara ekspor yang diizinkan
 
@@ -112,7 +112,7 @@ Setelah penentuan stabilitas ekspor dilewati, panel menampilkan "Kamuflase zona 
 
 ## Pembaruan otomatis
 
-Mulai dari 0.5.1, aplikasi secara diam-diam memeriksa pembaruan saat dimulai, dan Anda juga dapat mengklik "Periksa Pembaruan" secara manual di bagian atas panel. Setelah menemukan versi baru, klik "Perbarui Sekarang" untuk menyelesaikan pengunduhan secara otomatis, verifikasi tanda tangan, penginstalan, dan memulai ulang.
+Mulai dari 0.5.2, aplikasi secara diam-diam memeriksa pembaruan saat dimulai, dan Anda juga dapat mengklik "Periksa Pembaruan" secara manual di bagian atas panel. Setelah menemukan versi baru, klik "Perbarui Sekarang" untuk menyelesaikan pengunduhan secara otomatis, verifikasi tanda tangan, penginstalan, dan memulai ulang.
 
 - Sumber pembaruan: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Gunakan verifikasi tanda tangan minisign Tauri updater, kunci publik dibuat di `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ Pengelola merilis versi baru: secara serempak memodifikasi tiga nomor versi `pac
 
 ## Dokumentasi
 
-- [Riwayat Pembaruan (CHANGELOG)](../CHANGELOG.md) — Teks lengkap README asli, mencatat penjelasan rinci dan perubahan setiap versi 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Riwayat Pembaruan (CHANGELOG)](../CHANGELOG.md) — Teks lengkap README asli, mencatat penjelasan rinci dan perubahan setiap versi 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Dokumen multi-bahasa](README.md) — Terjemahan dalam 23 bahasa termasuk Inggris, Mandarin Tradisional, dan Jepang
 - Bangun dari sumber
 - batas yang diketahui
@@ -165,9 +165,9 @@ npm run desktop:build
 ## Pertanyaan Umum
 
 <details>
-<summary>Bisakah 0.5.0 ditingkatkan secara otomatis ke 0.5.1?</summary>
+<summary>Bisakah 0.5.0 ditingkatkan secara otomatis ke 0.5.2?</summary>
 
-No. 0.5.0 tidak memiliki pembaru bawaan. Silakan instal 0.5.1 secara manual satu kali dan secara otomatis akan memeriksa pembaruan setelahnya. Versi mulai dari 0.5.1 mendukung pembaruan otomatis.
+No. 0.5.0 tidak memiliki pembaru bawaan. Silakan instal 0.5.2 secara manual satu kali dan secara otomatis akan memeriksa pembaruan setelahnya. Versi mulai dari 0.5.2 mendukung pembaruan otomatis.
 
 </details>
 

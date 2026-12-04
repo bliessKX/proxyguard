@@ -43,7 +43,7 @@
 
 # ProxyGuard — Protecție de rețea per program când ieșirea eșuează
 
-ProxyGuard este un serviciu de fundal Windows care verifică țara IP-ului public de ieșire la fiecare 5 secunde. Dacă țara nu este permisă (de obicei din cauza deconectării VPN) sau nu poate fi confirmată, scrie reguli de blocare ieșire în Windows Firewall pentru programele țintă și afișează o notificare. Când ieșirea se restabilește, regulile sunt șterse automat. Implicit protejează codex.exe și claude.exe; din 0.5.0 puteți adăuga orice .exe; din 0.5.1 sunt suportate actualizări automate semnate.
+ProxyGuard este un serviciu de fundal Windows care verifică țara IP-ului public de ieșire la fiecare 5 secunde. Dacă țara nu este permisă (de obicei din cauza deconectării VPN) sau nu poate fi confirmată, scrie reguli de blocare ieșire în Windows Firewall pentru programele țintă și afișează o notificare. Când ieșirea se restabilește, regulile sunt șterse automat. Implicit protejează codex.exe și claude.exe; din 0.5.0 puteți adăuga orice .exe; din 0.5.2 sunt suportate actualizări automate semnate.
 
 > [!IMPORTANT]
 > Acesta este un gard fail-closed la nivel de program, nu un comutator la nivel de kernel fără scurgeri. Verificarea durează 5 secunde, iar conexiunile existente s-ar putea să nu fie întrerupte imediat.
@@ -63,7 +63,7 @@ ProxyGuard este un serviciu de fundal Windows care verifică țara IP-ului publi
 
 ### 1. Instalare
 
-Descarcă ProxyGuard_0.5.1_x64-setup.exe de pe Releases și confirmă UAC. Aceasta este singura autorizare de administrator.
+Descarcă ProxyGuard_0.5.2_x64-setup.exe de pe Releases și confirmă UAC. Aceasta este singura autorizare de administrator.
 
 ### 2. Țara permisă
 
@@ -94,7 +94,7 @@ Ciclul de viață — închiderea ferestrei o ascunde în tavă; „Ieșire” o
 
 ## Actualizare automată
 
-Din 0.5.1 aplicația verifică silențios actualizările la pornire și are un buton în panou. Actualizarea descarcă, verifică semnătura minisign, instalează și repornește.
+Din 0.5.2 aplicația verifică silențios actualizările la pornire și are un buton în panou. Actualizarea descarcă, verifică semnătura minisign, instalează și repornește.
 
 Sursa: github.com/bliessKX/proxyguard/releases/latest/download/latest.json. Instalarea este declanșată de daemonul privilegiat; hook-ul NSIS recreatează taskul. Regulile rămân în timpul actualizării (fail-closed).
 
@@ -105,7 +105,7 @@ Sursa: github.com/bliessKX/proxyguard/releases/latest/download/latest.json. Inst
 <details>
 <summary>Pot actualiza de la 0.5.0?</summary>
 
-Nu. 0.5.0 nu are actualizator; instalează 0.5.1 manual o dată.
+Nu. 0.5.0 nu are actualizator; instalează 0.5.2 manual o dată.
 
 </details>
 

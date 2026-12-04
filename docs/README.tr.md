@@ -47,7 +47,7 @@
 
 ProxyGuard bir Windows masaüstü arka plan programıdır. Yerel genel ağ ihracat ülkesini sürekli olarak tespit eder. Dışa aktarmanın izin verilen aralıkta olmadığını tespit ettiğinde (genellikle VPN bağlantısının kesilmesi veya algılama hatası nedeniyle), belirtilen hedef program için derhal Windows Güvenlik Duvarı giden engelleme kurallarını yazar ve bir istem açar; dışa aktarma geri yüklendikten sonra kurallar otomatik olarak iptal edilir ve program internete yeniden bağlanır.
 
-`codex.exe` ve `claude.exe` varsayılan olarak korunur. 0.5.0'dan itibaren herhangi bir `.exe` eklenebilir ve "zaman dilimi tutarlılığı başlatma" sağlanır; 0.5.1'den itibaren imza doğrulamalı otomatik güncellemeler desteklenmektedir.
+`codex.exe` ve `claude.exe` varsayılan olarak korunur. 0.5.0'dan itibaren herhangi bir `.exe` eklenebilir ve "zaman dilimi tutarlılığı başlatma" sağlanır; 0.5.2'den itibaren imza doğrulamalı otomatik güncellemeler desteklenmektedir.
 
 > [!ÖNEMLİ]
 > Bu, sıfır sızıntılı çekirdek düzeyinde bir anahtar değil, **program düzeyinde** arıza durumunda kapatılan bir korkuluktur. Algılama aralığı 5 saniyedir, kuralın yazılması zaman alır ve kurulan bağlantılar hemen kesintiye uğramayabilir. Lütfen kullanmadan önce bilinen sınırları okuyun.
@@ -67,11 +67,11 @@ ProxyGuard bir Windows masaüstü arka plan programıdır. Yerel genel ağ ihrac
 
 ### 1. Kurulum
 
-`ProxyGuard_0.5.1_x64-setup.exe`'i [Releases](https://github.com/bliessKX/proxyguard/releases/latest) adresinden indirin ve çalıştırın, UAC açılır penceresinde "Evet"e tıklayın. Bu, güvenlik duvarı kurallarını yazmak ve otomatik olarak başlatılan zamanlanmış görevleri kaydetmek için gereken tek yönetici yetkisidir.
+`ProxyGuard_0.5.2_x64-setup.exe`'i [Releases](https://github.com/bliessKX/proxyguard/releases/latest) adresinden indirin ve çalıştırın, UAC açılır penceresinde "Evet"e tıklayın. Bu, güvenlik duvarı kurallarını yazmak ve otomatik olarak başlatılan zamanlanmış görevleri kaydetmek için gereken tek yönetici yetkisidir.
 
 Kurulum tamamlandıktan sonra daemon işlemi otomatik olarak çalışır ve tepsi simgesi kalıcı olur.
 
-> 0.5.0: 0.5.0 sürümünü yüklemiş olan kullanıcılar **yerleşik güncelleyiciye sahip değildir**, lütfen 0.5.1'i bir kez manuel olarak yükleyin, ardından otomatik olarak güncellenecektir. Eski sürümün kaldırılması yapılandırmayı kaybetmez (`guard.json`, AppData'da bulunur).
+> 0.5.0: 0.5.0 sürümünü yüklemiş olan kullanıcılar **yerleşik güncelleyiciye sahip değildir**, lütfen 0.5.2'i bir kez manuel olarak yükleyin, ardından otomatik olarak güncellenecektir. Eski sürümün kaldırılması yapılandırmayı kaybetmez (`guard.json`, AppData'da bulunur).
 
 ### 2. İzin verilen ihracat ülkelerini ayarlayın
 
@@ -112,7 +112,7 @@ Dışa aktarma kararlılığı belirlemesi geçildikten sonra panelde "Saat dili
 
 ## Otomatik güncelleme
 
-0.5.1'den başlayarak, uygulama başladığında sessizce güncellemeleri kontrol eder ve ayrıca panelin üst kısmındaki "Güncellemeleri Kontrol Et" seçeneğini manuel olarak da tıklayabilirsiniz. Yeni sürümü keşfettikten sonra indirme, imza doğrulama, kurulum ve yeniden başlatma işlemlerini otomatik olarak tamamlamak için "Şimdi Güncelle"ye tıklayın.
+0.5.2'den başlayarak, uygulama başladığında sessizce güncellemeleri kontrol eder ve ayrıca panelin üst kısmındaki "Güncellemeleri Kontrol Et" seçeneğini manuel olarak da tıklayabilirsiniz. Yeni sürümü keşfettikten sonra indirme, imza doğrulama, kurulum ve yeniden başlatma işlemlerini otomatik olarak tamamlamak için "Şimdi Güncelle"ye tıklayın.
 
 - Güncelleme kaynağı: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Tauri güncelleyicisinin mini imza imza doğrulamasını kullanın, genel anahtar `src-tauri/tauri.conf.json`'te yerleşiktir.
@@ -122,7 +122,7 @@ Bakımcı yeni bir sürüm yayımlar: `package.json`, `src-tauri/tauri.conf.json
 
 ## Belgeler
 
-- [Güncelleme Geçmişi (CHANGELOG)](../CHANGELOG.md) — Orijinal README'nin tam metni; 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1'in her bir sürümünün ayrıntılı açıklamasını ve değişikliklerini kaydeder
+- [Güncelleme Geçmişi (CHANGELOG)](../CHANGELOG.md) — Orijinal README'nin tam metni; 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2'in her bir sürümünün ayrıntılı açıklamasını ve değişikliklerini kaydeder
 - [Çok dilli belge](README.md) — İngilizce, Geleneksel Çince ve Japonca dahil 23 dilde çeviri
 - Kaynaktan oluşturun
 - bilinen sınırlar
@@ -165,9 +165,9 @@ npm run desktop:build
 ## SSS
 
 <details>
-<summary>0.5.0 otomatik olarak 0.5.1'e yükseltilebilir mi?</summary>
+<summary>0.5.0 otomatik olarak 0.5.2'e yükseltilebilir mi?</summary>
 
-No. 0.5.0'da yerleşik bir güncelleyici yoktur. Lütfen 0.5.1'i manuel olarak bir kez yükleyin; daha sonra güncellemeleri otomatik olarak kontrol edecektir. 0.5.1'den başlayan sürümler otomatik güncellemeleri destekler.
+No. 0.5.0'da yerleşik bir güncelleyici yoktur. Lütfen 0.5.2'i manuel olarak bir kez yükleyin; daha sonra güncellemeleri otomatik olarak kontrol edecektir. 0.5.2'den başlayan sürümler otomatik güncellemeleri destekler.
 
 </details>
 

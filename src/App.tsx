@@ -1,49 +1,63 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { check } from "@tauri-apps/plugin-updater";
 import { Dashboard } from "./Dashboard";
+import { localizeBackend, makeTranslator, type Lang } from "./i18n";
 import type { GuardStatus, TargetActions, TargetProcess, UpdateView } from "./types";
 
 // Tauri injects __TAURI_INTERNALS__ only inside the desktop window.
 const IN_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const LANG_KEY = "proxyguard.lang";
+const AUTO_UPDATE_KEY = "proxyguard.autoUpdate";
+
+function readLang(): Lang {
+  try {
+    return localStorage.getItem(LANG_KEY) === "en" ? "en" : "zh";
+  } catch {
+    return "zh";
+  }
+}
+
+function readAutoUpdate(): boolean {
+  try {
+    return localStorage.getItem(AUTO_UPDATE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(readLang);
+  const [autoUpdate, setAutoUpdate] = useState<boolean>(readAutoUpdate);
+  const t = useMemo(() => makeTranslator(lang), [lang]);
   const [status, setStatus] = useState<GuardStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyTimerRef = useRef<number | null>(null);
-  const [appVersion, setAppVersion] = useState("0.5.0");
+  const [appVersion, setAppVersion] = useState("0.5.2");
   const [update, setUpdate] = useState<UpdateView>({ phase: "idle" });
   const updateRef = useRef<Awaited<ReturnType<typeof check>> | null>(null);
+  const autoUpdateRef = useRef(autoUpdate);
 
-  const checkForUpdate = useCallback(async (manual: boolean) => {
-    if (!IN_TAURI) return;
-    if (manual) setUpdate({ phase: "checking" });
+  useEffect(() => {
+    autoUpdateRef.current = autoUpdate;
     try {
-      if (updateRef.current) {
-        await updateRef.current.close();
-        updateRef.current = null;
-      }
-      const found = await check({ timeout: 10000 });
-      if (!found) {
-        setUpdate(manual ? { phase: "current" } : { phase: "idle" });
-        return;
-      }
-      updateRef.current = found;
-      setUpdate({
-        phase: "available",
-        version: found.version,
-        notes: found.body,
-        date: found.date,
-      });
-    } catch (e) {
-      // Startup check is best-effort: a failed network check must not raise an alarm.
-      if (manual) setUpdate({ phase: "error", message: String(e) });
-      else setUpdate({ phase: "idle" });
+      localStorage.setItem(AUTO_UPDATE_KEY, autoUpdate ? "1" : "0");
+    } catch {
+      // Storage may be unavailable in a restricted webview; the toggle still works for this session.
     }
-  }, []);
+  }, [autoUpdate]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch {
+      // Ignore storage failures.
+    }
+  }, [lang]);
 
   const installUpdate = useCallback(async () => {
     const found = updateRef.current;
@@ -72,9 +86,37 @@ export default function App() {
     }
   }, []);
 
+  const checkForUpdate = useCallback(async (manual: boolean) => {
+    if (!IN_TAURI) return;
+    if (manual) setUpdate({ phase: "checking" });
+    try {
+      if (updateRef.current) {
+        await updateRef.current.close();
+        updateRef.current = null;
+      }
+      const found = await check({ timeout: 10000 });
+      if (!found) {
+        setUpdate(manual ? { phase: "current" } : { phase: "idle" });
+        return;
+      }
+      updateRef.current = found;
+      setUpdate({
+        phase: "available",
+        version: found.version,
+        notes: found.body,
+        date: found.date,
+      });
+      if (autoUpdateRef.current) void installUpdate();
+    } catch (e) {
+      // Startup check is best-effort: a failed network check must not raise an alarm.
+      if (manual) setUpdate({ phase: "error", message: String(e) });
+      else setUpdate({ phase: "idle" });
+    }
+  }, [installUpdate]);
+
   useEffect(() => {
     if (!IN_TAURI) {
-      setError("这是浏览器页面，无法调用本地守护功能。请关闭浏览器标签页，使用 ProxyGuard 桌面窗口。");
+      setError(t("browserOnly"));
       return;
     }
     getVersion().then(setAppVersion).catch(() => {});
@@ -107,7 +149,21 @@ export default function App() {
         busyTimerRef.current = null;
       }
     };
+    // Language changes must not re-register listeners; t is used only for the browser-only notice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkForUpdate]);
+
+  const localizedStatus = useMemo<GuardStatus | null>(() => {
+    if (!status) return null;
+    return {
+      ...status,
+      message: localizeBackend(status.message, lang) ?? status.message,
+      blockError: localizeBackend(status.blockError, lang) ?? status.blockError,
+      logs: status.logs.map((log) => ({ ...log, message: localizeBackend(log.message, lang) ?? log.message })),
+    };
+  }, [status, lang]);
+
+  const localizedError = error ? localizeBackend(error, lang) ?? error : null;
 
   async function changeCountry(code: string) {
     setError(null);
@@ -183,21 +239,26 @@ export default function App() {
     },
   };
 
-  if (!status) {
+  if (!localizedStatus) {
     return (
       <div className="boot">
-        <span className="boot-text">{error ?? "ProxyGuard 正在启动…"}</span>
+        <span className="boot-text">{localizedError ?? t("boot")}</span>
       </div>
     );
   }
 
   return (
     <Dashboard
-      status={status}
-      error={error}
+      status={localizedStatus}
+      error={localizedError}
       busy={busy}
       appVersion={appVersion}
       update={update}
+      lang={lang}
+      t={t}
+      autoUpdate={autoUpdate}
+      onAutoUpdateChange={setAutoUpdate}
+      onLangChange={setLang}
       onCheckUpdate={() => void checkForUpdate(true)}
       onInstallUpdate={() => void installUpdate()}
       onCountryChange={changeCountry}

@@ -47,7 +47,7 @@
 
 ProxyGuard é um daemon de desktop do Windows. Ele detecta continuamente o país de exportação da rede pública local. Ao descobrir que a exportação não está dentro do intervalo permitido (geralmente devido à desconexão da VPN ou falha de detecção), ele imediatamente grava regras de bloqueio de saída do Firewall do Windows para o programa de destino especificado e exibe um prompt; após a restauração da exportação, as regras são automaticamente revogadas e o programa é reconectado à Internet.
 
-`codex.exe` e `claude.exe` são protegidos por padrão. A partir da versão 0.5.0, qualquer `.exe` pode ser adicionado e "inicialização de consistência de fuso horário" é fornecida; a partir de 0.5.1, atualizações automáticas com verificação de assinatura são suportadas.
+`codex.exe` e `claude.exe` são protegidos por padrão. A partir da versão 0.5.0, qualquer `.exe` pode ser adicionado e "inicialização de consistência de fuso horário" é fornecida; a partir de 0.5.2, atualizações automáticas com verificação de assinatura são suportadas.
 
 > [!IMPORTANTE]
 > Este é um guardrail de **nível de programa** fechado contra falhas, e não um switch de nível de kernel com vazamento zero. O intervalo de detecção é de 5 segundos, a escrita de regras leva tempo e as conexões estabelecidas não podem ser interrompidas imediatamente. Leia os limites conhecidos antes de usar.
@@ -67,11 +67,11 @@ ProxyGuard é um daemon de desktop do Windows. Ele detecta continuamente o país
 
 ### 1. Instalação
 
-Baixe `ProxyGuard_0.5.1_x64-setup.exe` de [Releases](https://github.com/bliessKX/proxyguard/releases/latest) e execute-o, clique em "Sim" na janela pop-up do UAC. Esta é a única autorização de administrador necessária para escrever regras de firewall e registrar tarefas agendadas de início automático.
+Baixe `ProxyGuard_0.5.2_x64-setup.exe` de [Releases](https://github.com/bliessKX/proxyguard/releases/latest) e execute-o, clique em "Sim" na janela pop-up do UAC. Esta é a única autorização de administrador necessária para escrever regras de firewall e registrar tarefas agendadas de início automático.
 
 Após a conclusão da instalação, o processo daemon é executado automaticamente e o ícone da bandeja é permanente.
 
-> Usuários que instalaram 0.5.0: 0.5.0 **não possui um atualizador integrado**, instale 0.5.1 manualmente uma vez e então ele será atualizado automaticamente. Desinstalar a versão antiga não perderá a configuração (`guard.json` está localizado em AppData).
+> Usuários que instalaram 0.5.0: 0.5.0 **não possui um atualizador integrado**, instale 0.5.2 manualmente uma vez e então ele será atualizado automaticamente. Desinstalar a versão antiga não perderá a configuração (`guard.json` está localizado em AppData).
 
 ### 2. Definir países de exportação permitidos
 
@@ -112,7 +112,7 @@ Depois que a determinação da estabilidade de exportação for aprovada, o pain
 
 ## Atualização automática
 
-A partir da versão 0.5.1, o aplicativo verifica silenciosamente se há atualizações quando é iniciado, e você também pode clicar manualmente em "Verificar atualizações" na parte superior do painel. Após descobrir a nova versão, clique em “Atualizar agora” para concluir automaticamente o download, verificação de assinatura, instalação e reinicialização.
+A partir da versão 0.5.2, o aplicativo verifica silenciosamente se há atualizações quando é iniciado, e você também pode clicar manualmente em "Verificar atualizações" na parte superior do painel. Após descobrir a nova versão, clique em “Atualizar agora” para concluir automaticamente o download, verificação de assinatura, instalação e reinicialização.
 
 - Fonte de atualização: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Use a verificação de assinatura minisign do atualizador Tauri, a chave pública é construída em `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ O mantenedor lança uma nova versão: modifique de forma síncrona os três núm
 
 ## Documentação
 
-- [Histórico de atualizações (CHANGELOG)](../CHANGELOG.md) — O texto completo do README original, registrando a descrição detalhada e as alterações de cada versão de 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Histórico de atualizações (CHANGELOG)](../CHANGELOG.md) — O texto completo do README original, registrando a descrição detalhada e as alterações de cada versão de 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Documento multilíngue](README.md) — Tradução em 23 idiomas, incluindo inglês, chinês tradicional e japonês
 - Construir a partir da fonte
 - limites conhecidos
@@ -165,9 +165,9 @@ npm run desktop:build
 ## Perguntas frequentes
 
 <details>
-<summary>O 0.5.0 pode ser atualizado automaticamente para 0.5.1?</summary>
+<summary>O 0.5.0 pode ser atualizado automaticamente para 0.5.2?</summary>
 
-Não. 0.5.0 não possui um atualizador integrado. Instale o 0.5.1 manualmente uma vez e ele verificará automaticamente se há atualizações a partir de então. Versões a partir de 0.5.1 suportam atualizações automáticas.
+Não. 0.5.0 não possui um atualizador integrado. Instale o 0.5.2 manualmente uma vez e ele verificará automaticamente se há atualizações a partir de então. Versões a partir de 0.5.2 suportam atualizações automáticas.
 
 </details>
 

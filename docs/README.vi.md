@@ -47,7 +47,7 @@
 
 ProxyGuard là một daemon máy tính để bàn Windows. Nó liên tục phát hiện quốc gia xuất khẩu mạng công cộng địa phương. Khi phát hiện thấy quá trình xuất không nằm trong phạm vi cho phép (thường là do ngắt kết nối VPN hoặc lỗi phát hiện), nó sẽ ngay lập tức ghi các quy tắc chặn đi của Tường lửa Windows cho chương trình mục tiêu đã chỉ định và bật lên lời nhắc; sau khi quá trình xuất được khôi phục, các quy tắc sẽ tự động bị thu hồi và chương trình được kết nối lại với Internet.
 
-`codex.exe` và `claude.exe` được bảo vệ theo mặc định. Bắt đầu từ 0.5.0, mọi `.exe` đều có thể được thêm vào và "khởi động tính nhất quán múi giờ" được cung cấp; bắt đầu từ 0.5.1, hỗ trợ cập nhật tự động với xác minh chữ ký.
+`codex.exe` và `claude.exe` được bảo vệ theo mặc định. Bắt đầu từ 0.5.0, mọi `.exe` đều có thể được thêm vào và "khởi động tính nhất quán múi giờ" được cung cấp; bắt đầu từ 0.5.2, hỗ trợ cập nhật tự động với xác minh chữ ký.
 
 > [! QUAN TRỌNG]
 > Đây là lan can bảo vệ **cấp chương trình** đóng không thành công, không phải là công tắc cấp hạt nhân không rò rỉ. Khoảng thời gian phát hiện là 5 giây, việc viết quy tắc cần có thời gian và các kết nối đã thiết lập có thể không bị gián đoạn ngay lập tức. Vui lòng đọc các ranh giới đã biết trước khi sử dụng.
@@ -67,11 +67,11 @@ ProxyGuard là một daemon máy tính để bàn Windows. Nó liên tục phát
 
 ### 1. Cài đặt
 
-Tải xuống `ProxyGuard_0.5.1_x64-setup.exe` từ [Bản phát hành](https://github.com/bliessKX/proxyguard/releases/latest) và chạy nó, nhấp vào "Có" trong cửa sổ bật lên UAC. Đây là ủy quyền quản trị viên duy nhất cần thiết để viết các quy tắc tường lửa và đăng ký các tác vụ theo lịch trình tự động bắt đầu.
+Tải xuống `ProxyGuard_0.5.2_x64-setup.exe` từ [Bản phát hành](https://github.com/bliessKX/proxyguard/releases/latest) và chạy nó, nhấp vào "Có" trong cửa sổ bật lên UAC. Đây là ủy quyền quản trị viên duy nhất cần thiết để viết các quy tắc tường lửa và đăng ký các tác vụ theo lịch trình tự động bắt đầu.
 
 Sau khi cài đặt hoàn tất, quy trình daemon sẽ tự động chạy và biểu tượng trên khay sẽ tồn tại vĩnh viễn.
 
-> Người dùng đã cài đặt 0.5.0: 0.5.0 **không có trình cập nhật tích hợp**, vui lòng cài đặt thủ công 0.5.1 một lần và sau đó nó sẽ tự động cập nhật. Gỡ bản cũ ra sẽ không bị mất cấu hình (`guard.json` nằm trong AppData).
+> Người dùng đã cài đặt 0.5.0: 0.5.0 **không có trình cập nhật tích hợp**, vui lòng cài đặt thủ công 0.5.2 một lần và sau đó nó sẽ tự động cập nhật. Gỡ bản cũ ra sẽ không bị mất cấu hình (`guard.json` nằm trong AppData).
 
 ### 2. Đặt quốc gia xuất khẩu được phép
 
@@ -112,7 +112,7 @@ Sau khi xác định độ ổn định xuất khẩu được thông qua, bản
 
 ## Cập nhật tự động
 
-Bắt đầu từ 0.5.1, ứng dụng sẽ âm thầm kiểm tra các bản cập nhật khi khởi động và bạn cũng có thể nhấp vào "Kiểm tra cập nhật" theo cách thủ công ở đầu bảng điều khiển. Sau khi phát hiện phiên bản mới, hãy nhấp vào "Cập nhật ngay" để tự động hoàn tất quá trình tải xuống, xác minh chữ ký, cài đặt và khởi động lại.
+Bắt đầu từ 0.5.2, ứng dụng sẽ âm thầm kiểm tra các bản cập nhật khi khởi động và bạn cũng có thể nhấp vào "Kiểm tra cập nhật" theo cách thủ công ở đầu bảng điều khiển. Sau khi phát hiện phiên bản mới, hãy nhấp vào "Cập nhật ngay" để tự động hoàn tất quá trình tải xuống, xác minh chữ ký, cài đặt và khởi động lại.
 
 - Nguồn cập nhật: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Sử dụng xác minh chữ ký minisign của trình cập nhật Tauri, khóa chung được tích hợp trong `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ Nhà bảo trì phát hành phiên bản mới: sửa đổi đồng bộ ba s�
 
 ## Tài liệu
 
-- [Lịch sử cập nhật (CHANGELOG)](../CHANGELOG.md) — Toàn văn của README gốc, ghi lại mô tả chi tiết và các thay đổi của từng phiên bản 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Lịch sử cập nhật (CHANGELOG)](../CHANGELOG.md) — Toàn văn của README gốc, ghi lại mô tả chi tiết và các thay đổi của từng phiên bản 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Tài liệu đa ngôn ngữ](README.md) — Bản dịch bằng 23 ngôn ngữ bao gồm tiếng Anh, tiếng Trung phồn thể và tiếng Nhật
 - Xây dựng từ nguồn
 - ranh giới đã biết
@@ -165,9 +165,9 @@ npm run desktop:build
 ## Câu hỏi thường gặp
 
 <details>
-<summary>0.5.0 có thể tự động được nâng cấp lên 0.5.1 không?</summary>
+<summary>0.5.0 có thể tự động được nâng cấp lên 0.5.2 không?</summary>
 
-Số 0.5.0 không có trình cập nhật tích hợp. Vui lòng cài đặt thủ công 0.5.1 một lần và nó sẽ tự động kiểm tra các bản cập nhật sau đó. Các phiên bản bắt đầu từ 0.5.1 hỗ trợ cập nhật tự động.
+Số 0.5.0 không có trình cập nhật tích hợp. Vui lòng cài đặt thủ công 0.5.2 một lần và nó sẽ tự động kiểm tra các bản cập nhật sau đó. Các phiên bản bắt đầu từ 0.5.2 hỗ trợ cập nhật tự động.
 
 </details>
 

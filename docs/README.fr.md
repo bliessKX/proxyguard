@@ -47,7 +47,7 @@
 
 ProxyGuard est un démon de bureau Windows. Il détecte en permanence le pays d'exportation du réseau public local. Une fois qu'il constate que l'exportation n'est pas dans la plage autorisée (généralement en raison d'une déconnexion VPN ou d'un échec de détection), il écrit immédiatement les règles de blocage sortant du pare-feu Windows pour le programme cible spécifié et affiche une invite ; une fois l'exportation restaurée, les règles sont automatiquement révoquées et le programme est reconnecté à Internet.
 
-`codex.exe` et `claude.exe` sont protégés par défaut. À partir de la version 0.5.0, n'importe quel `.exe` peut être ajouté et un « démarrage par cohérence de fuseau horaire » est fourni ; à partir de la version 0.5.1, les mises à jour automatiques avec vérification de signature sont prises en charge.
+`codex.exe` et `claude.exe` sont protégés par défaut. À partir de la version 0.5.0, n'importe quel `.exe` peut être ajouté et un « démarrage par cohérence de fuseau horaire » est fourni ; à partir de la version 0.5.2, les mises à jour automatiques avec vérification de signature sont prises en charge.
 
 > [!IMPORTANT]
 > Il s'agit d'un garde-corps fermé en cas de défaillance **au niveau du programme**, et non d'un commutateur au niveau du noyau sans fuite. L'intervalle de détection est de 5 secondes, l'écriture des règles prend du temps et les connexions établies ne peuvent pas être interrompues immédiatement. Veuillez lire les limites connues avant utilisation.
@@ -67,11 +67,11 @@ ProxyGuard est un démon de bureau Windows. Il détecte en permanence le pays d'
 
 ### 1.Installation
 
-Téléchargez `ProxyGuard_0.5.1_x64-setup.exe` depuis [Releases](https://github.com/bliessKX/proxyguard/releases/latest) et exécutez-le, cliquez sur « Oui » dans la fenêtre contextuelle UAC. Il s'agit de la seule autorisation d'administrateur requise pour écrire des règles de pare-feu et enregistrer les tâches planifiées à démarrage automatique.
+Téléchargez `ProxyGuard_0.5.2_x64-setup.exe` depuis [Releases](https://github.com/bliessKX/proxyguard/releases/latest) et exécutez-le, cliquez sur « Oui » dans la fenêtre contextuelle UAC. Il s'agit de la seule autorisation d'administrateur requise pour écrire des règles de pare-feu et enregistrer les tâches planifiées à démarrage automatique.
 
 Une fois l'installation terminée, le processus démon s'exécute automatiquement et l'icône de la barre d'état est permanente.
 
-> Utilisateurs qui ont installé la version 0.5.0 : 0.5.0 **n'a pas de programme de mise à jour intégré**, veuillez installer la version 0.5.1 manuellement une fois, puis elle sera automatiquement mise à jour. La désinstallation de l'ancienne version ne perdra pas la configuration (`guard.json` se trouve dans AppData).
+> Utilisateurs qui ont installé la version 0.5.0 : 0.5.0 **n'a pas de programme de mise à jour intégré**, veuillez installer la version 0.5.2 manuellement une fois, puis elle sera automatiquement mise à jour. La désinstallation de l'ancienne version ne perdra pas la configuration (`guard.json` se trouve dans AppData).
 
 ### 2. Définir les pays d'exportation autorisés
 
@@ -112,7 +112,7 @@ Une fois la détermination de la stabilité de l'exportation réussie, le pannea
 
 ## Mise à jour automatique
 
-À partir de la version 0.5.1, l'application vérifie silencieusement les mises à jour au démarrage et vous pouvez également cliquer manuellement sur « Rechercher les mises à jour » en haut du panneau. Après avoir découvert la nouvelle version, cliquez sur « Mettre à jour maintenant » pour terminer automatiquement le téléchargement, la vérification de la signature, l'installation et le redémarrage.
+À partir de la version 0.5.2, l'application vérifie silencieusement les mises à jour au démarrage et vous pouvez également cliquer manuellement sur « Rechercher les mises à jour » en haut du panneau. Après avoir découvert la nouvelle version, cliquez sur « Mettre à jour maintenant » pour terminer automatiquement le téléchargement, la vérification de la signature, l'installation et le redémarrage.
 
 - Source de mise à jour : `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Utilisez la vérification de signature minisign du programme de mise à jour Tauri, la clé publique est construite en `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ Le responsable publie une nouvelle version : modifiez de manière synchrone les
 
 ## Documents
 
-- [Historique des mises à jour (CHANGELOG)] (../CHANGELOG.md) — Le texte intégral du README original, enregistrant la description détaillée et les modifications de chaque version de 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Historique des mises à jour (CHANGELOG)] (../CHANGELOG.md) — Le texte intégral du README original, enregistrant la description détaillée et les modifications de chaque version de 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Document multilingue](README.md) — Traduction en 23 langues, dont l'anglais, le chinois traditionnel et le japonais
 - Construire à partir des sources
 - limites connues
@@ -165,9 +165,9 @@ npm run desktop:build
 ## FAQ
 
 <details>
-<summary>0.5.0 peut-il être automatiquement mis à niveau vers la version 0.5.1 ?</summary>
+<summary>0.5.0 peut-il être automatiquement mis à niveau vers la version 0.5.2 ?</summary>
 
-Le numéro 0.5.0 n’a pas de programme de mise à jour intégré. Veuillez installer la version 0.5.1 manuellement une fois et il vérifiera automatiquement les mises à jour par la suite. Les versions à partir de 0.5.1 prennent en charge les mises à jour automatiques.
+Le numéro 0.5.0 n’a pas de programme de mise à jour intégré. Veuillez installer la version 0.5.2 manuellement une fois et il vérifiera automatiquement les mises à jour par la suite. Les versions à partir de 0.5.2 prennent en charge les mises à jour automatiques.
 
 </details>
 

@@ -43,7 +43,7 @@
 
 # ProxyGuard — Egress kharab hone par program-level network guard
 
-ProxyGuard Windows ke liye ek background daemon hai. Har 5 second mein public IP ka country check karta hai. Agar country allowed list mein na ho (aksar VPN disconnect ki wajah se) ya confirm na ho paaye, to target programs ke liye Windows Firewall mein outbound block rules likh deta hai aur notification dikhata hai. Egress wapas aane par rules apne aap hat jaate hain. Default tor par codex.exe aur claude.exe protected hain; 0.5.0 se koi bhi .exe add kar sakte hain; 0.5.1 se signed automatic updates milte hain.
+ProxyGuard Windows ke liye ek background daemon hai. Har 5 second mein public IP ka country check karta hai. Agar country allowed list mein na ho (aksar VPN disconnect ki wajah se) ya confirm na ho paaye, to target programs ke liye Windows Firewall mein outbound block rules likh deta hai aur notification dikhata hai. Egress wapas aane par rules apne aap hat jaate hain. Default tor par codex.exe aur claude.exe protected hain; 0.5.0 se koi bhi .exe add kar sakte hain; 0.5.2 se signed automatic updates milte hain.
 
 > [!IMPORTANT]
 > Ye program-level fail-closed guard hai, zero-leak kernel switch nahi. 5 second ka interval aur rules likhne ka time hota hai, purani connections turant nahi kat saktin.
@@ -63,7 +63,7 @@ ProxyGuard Windows ke liye ek background daemon hai. Har 5 second mein public IP
 
 ### 1. Install
 
-Releases se ProxyGuard_0.5.1_x64-setup.exe download karein aur UAC par "Yes" dabayein. Yehi ek hi baar admin permission hai.
+Releases se ProxyGuard_0.5.2_x64-setup.exe download karein aur UAC par "Yes" dabayein. Yehi ek hi baar admin permission hai.
 
 ### 2. Allowed country
 
@@ -94,7 +94,7 @@ Lifecycle — window band karna sirf tray mein chhupana hai; "Exit" protection r
 
 ## Auto update
 
-0.5.1 se app start par silently update check karta hai, panel mein button bhi hai. "Abhi update karein" se download, minisign verify, install aur restart hota hai.
+0.5.2 se app start par silently update check karta hai, panel mein button bhi hai. "Abhi update karein" se download, minisign verify, install aur restart hota hai.
 
 Source: github.com/bliessKX/proxyguard/releases/latest/download/latest.json. Install elevated daemon karta hai; NSIS hook task dobara banata hai. Update ke dauran rules rehte hain (fail-closed).
 
@@ -105,7 +105,7 @@ Source: github.com/bliessKX/proxyguard/releases/latest/download/latest.json. Ins
 <details>
 <summary>Kya 0.5.0 se upgrade ho sakta hai?</summary>
 
-Nahi. 0.5.0 mein updater nahi; 0.5.1 ek baar manually install karein.
+Nahi. 0.5.0 mein updater nahi; 0.5.2 ek baar manually install karein.
 
 </details>
 

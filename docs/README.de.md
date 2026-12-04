@@ -47,7 +47,7 @@
 
 ProxyGuard ist ein Windows-Desktop-Daemon. Es erkennt kontinuierlich das Exportland des lokalen öffentlichen Netzwerks. Sobald festgestellt wird, dass der Export nicht innerhalb des zulässigen Bereichs liegt (normalerweise aufgrund einer VPN-Trennung oder eines Erkennungsfehlers), schreibt es sofort ausgehende Blockierungsregeln der Windows-Firewall für das angegebene Zielprogramm und zeigt eine Eingabeaufforderung an. Nach der Wiederherstellung des Exports werden die Regeln automatisch widerrufen und das Programm wird wieder mit dem Internet verbunden.
 
-`codex.exe` und `claude.exe` sind standardmäßig geschützt. Ab 0.5.0 kann jeder `.exe` hinzugefügt werden und es wird ein „Start der Zeitzonenkonsistenz“ bereitgestellt. Ab 0.5.1 werden automatische Updates mit Signaturprüfung unterstützt.
+`codex.exe` und `claude.exe` sind standardmäßig geschützt. Ab 0.5.0 kann jeder `.exe` hinzugefügt werden und es wird ein „Start der Zeitzonenkonsistenz“ bereitgestellt. Ab 0.5.2 werden automatische Updates mit Signaturprüfung unterstützt.
 
 > [!IMPORTANT]
 > Dies ist eine Fail-Closed-Leitplanke auf **Programmebene**, kein Zero-Leakage-Schalter auf Kernelebene. Das Erkennungsintervall beträgt 5 Sekunden, das Schreiben von Regeln dauert einige Zeit und bestehende Verbindungen werden möglicherweise nicht sofort unterbrochen. Bitte lesen Sie vor der Verwendung die bekannten Grenzen.
@@ -67,11 +67,11 @@ ProxyGuard ist ein Windows-Desktop-Daemon. Es erkennt kontinuierlich das Exportl
 
 ### 1. Installation
 
-Laden Sie `ProxyGuard_0.5.1_x64-setup.exe` von [Releases] (https://github.com/bliessKX/proxyguard/releases/latest) herunter und führen Sie es aus. Klicken Sie im UAC-Popup-Fenster auf „Ja“. Dies ist die einzige Administratorberechtigung, die zum Schreiben von Firewall-Regeln und zum Registrieren geplanter Autostart-Aufgaben erforderlich ist.
+Laden Sie `ProxyGuard_0.5.2_x64-setup.exe` von [Releases] (https://github.com/bliessKX/proxyguard/releases/latest) herunter und führen Sie es aus. Klicken Sie im UAC-Popup-Fenster auf „Ja“. Dies ist die einzige Administratorberechtigung, die zum Schreiben von Firewall-Regeln und zum Registrieren geplanter Autostart-Aufgaben erforderlich ist.
 
 Nach Abschluss der Installation wird der Daemon-Prozess automatisch ausgeführt und das Taskleistensymbol bleibt dauerhaft.
 
-> Benutzer, die 0.5.0 installiert haben: 0.5.0 **verfügt nicht über einen integrierten Updater**, installieren Sie 0.5.1 bitte einmal manuell, dann wird es automatisch aktualisiert. Durch die Deinstallation der alten Version geht die Konfiguration nicht verloren (`guard.json` befindet sich in AppData).
+> Benutzer, die 0.5.0 installiert haben: 0.5.0 **verfügt nicht über einen integrierten Updater**, installieren Sie 0.5.2 bitte einmal manuell, dann wird es automatisch aktualisiert. Durch die Deinstallation der alten Version geht die Konfiguration nicht verloren (`guard.json` befindet sich in AppData).
 
 ### 2. Erlaubte Exportländer festlegen
 
@@ -112,7 +112,7 @@ Nachdem die Bestimmung der Exportstabilität bestanden wurde, zeigt das Panel �
 
 ## Automatisches Update
 
-Ab 0.5.1 sucht die Anwendung beim Start stillschweigend nach Updates. Sie können auch manuell oben im Bedienfeld auf „Nach Updates suchen“ klicken. Nachdem Sie die neue Version entdeckt haben, klicken Sie auf „Jetzt aktualisieren“, um den Download, die Signaturüberprüfung, die Installation und den Neustart automatisch abzuschließen.
+Ab 0.5.2 sucht die Anwendung beim Start stillschweigend nach Updates. Sie können auch manuell oben im Bedienfeld auf „Nach Updates suchen“ klicken. Nachdem Sie die neue Version entdeckt haben, klicken Sie auf „Jetzt aktualisieren“, um den Download, die Signaturüberprüfung, die Installation und den Neustart automatisch abzuschließen.
 
 - Update-Quelle: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Verwenden Sie die Minisign-Signaturüberprüfung des Tauri Updaters. Der öffentliche Schlüssel ist in `src-tauri/tauri.conf.json` erstellt.
@@ -122,7 +122,7 @@ Der Betreuer veröffentlicht eine neue Version: Ändern Sie synchron die drei Ve
 
 ## Dokumentation
 
-- [Update-Verlauf (CHANGELOG)](../CHANGELOG.md) – Der vollständige Text der ursprünglichen README-Datei mit der detaillierten Beschreibung und den Änderungen jeder Version von 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1
+- [Update-Verlauf (CHANGELOG)](../CHANGELOG.md) – Der vollständige Text der ursprünglichen README-Datei mit der detaillierten Beschreibung und den Änderungen jeder Version von 0.3.0 / 0.4.0 / 0.5.0 / 0.5.2
 - [Mehrsprachiges Dokument](README.md) – Übersetzung in 23 Sprachen, darunter Englisch, traditionelles Chinesisch und Japanisch
 - Aus dem Quellcode erstellen
 - bekannte Grenzen
@@ -165,9 +165,9 @@ npm run desktop:build
 ## FAQ
 
 <details>
-<summary>Kann 0.5.0 automatisch auf 0.5.1 aktualisiert werden?</summary>
+<summary>Kann 0.5.0 automatisch auf 0.5.2 aktualisiert werden?</summary>
 
-Nein. 0.5.0 verfügt nicht über einen integrierten Updater. Bitte installieren Sie 0.5.1 einmal manuell. Danach wird automatisch nach Updates gesucht. Versionen ab 0.5.1 unterstützen automatische Updates.
+Nein. 0.5.0 verfügt nicht über einen integrierten Updater. Bitte installieren Sie 0.5.2 einmal manuell. Danach wird automatisch nach Updates gesucht. Versionen ab 0.5.2 unterstützen automatische Updates.
 
 </details>
 

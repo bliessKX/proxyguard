@@ -1,26 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { COUNTRY_NAMES, localizeBackend, type Lang, type Translate } from "./i18n";
 import type { GuardState, GuardStatus, LogEntry, TargetActions, TargetProcess, TargetRow, UpdateView } from "./types";
 
-export const COUNTRIES: [string, string][] = [
-  ["US", "美国"], ["JP", "日本"], ["SG", "新加坡"], ["MY", "马来西亚"], ["KR", "韩国"],
-  ["GB", "英国"], ["DE", "德国"], ["FR", "法国"], ["NL", "荷兰"], ["CA", "加拿大"],
-  ["AU", "澳大利亚"], ["CN", "中国"],
-];
-
-const HEADLINE: Record<GuardState, string> = {
-  starting: "正在确认出口国家",
-  protected: "出口在允许范围内",
-  blocked: "VPN 已断开，目标程序已断网",
-  unknown: "无法确认出口国家，已先行断网",
-};
-
-const WORD: Record<GuardState, string> = {
-  starting: "检测中",
-  protected: "放行",
-  blocked: "断网",
-  unknown: "待确认",
-};
+const COUNTRY_CODES = Object.keys(COUNTRY_NAMES);
 
 type Props = {
   status: GuardStatus;
@@ -28,6 +11,11 @@ type Props = {
   busy: boolean;
   appVersion: string;
   update: UpdateView;
+  lang: Lang;
+  t: Translate;
+  autoUpdate: boolean;
+  onAutoUpdateChange: (enabled: boolean) => void;
+  onLangChange: (lang: Lang) => void;
   onCheckUpdate: () => void;
   onInstallUpdate: () => void;
   onCountryChange: (code: string) => void;
@@ -35,8 +23,24 @@ type Props = {
   actions: TargetActions;
 };
 
-function clock(secs: number): string {
-  return secs ? new Date(secs * 1000).toLocaleTimeString("zh-CN", { hour12: false }) : "—";
+function clock(secs: number, lang: Lang): string {
+  return secs ? new Date(secs * 1000).toLocaleTimeString(lang === "zh" ? "zh-CN" : "en-US", { hour12: false }) : "—";
+}
+
+function countryName(code: string, lang: Lang): string {
+  return COUNTRY_NAMES[code]?.[lang === "zh" ? 0 : 1] ?? code;
+}
+
+function headlineFor(status: GuardStatus, t: Translate): string {
+  if (!status.blocked && status.blockError && (status.state === "blocked" || status.state === "unknown")) {
+    return status.state === "blocked" ? t("headlineBlockFailed") : t("headlineUnknownBlockFailed");
+  }
+  switch (status.state) {
+    case "starting": return t("headlineStarting");
+    case "protected": return t("headlineProtected");
+    case "blocked": return t("headlineBlocked");
+    case "unknown": return t("headlineUnknown");
+  }
 }
 
 // 60 ticks around the dial; every fifth tick is a major mark.
@@ -56,75 +60,84 @@ const TICKS = Array.from({ length: 60 }, (_, i) => {
   };
 });
 
-function Dial({ state }: { state: GuardState }) {
+function Dial({ state, t }: { state: GuardState; t: Translate }) {
+  const words: Record<GuardState, string> = {
+    starting: t("wordStarting"),
+    protected: t("wordProtected"),
+    blocked: t("wordBlocked"),
+    unknown: t("wordUnknown"),
+  };
   return (
     <div className="dial" data-state={state} aria-hidden="true">
       <svg viewBox="0 0 220 220">
         <circle className="dial-track" cx="110" cy="110" r="66" />
-        {TICKS.map((t) => (
+        {TICKS.map((tick) => (
           <line
-            key={t.i}
-            className={t.major ? "tick major" : "tick"}
-            style={{ "--i": t.i } as CSSProperties}
-            x1={t.x1}
-            y1={t.y1}
-            x2={t.x2}
-            y2={t.y2}
+            key={tick.i}
+            className={tick.major ? "tick major" : "tick"}
+            style={{ "--i": tick.i } as CSSProperties}
+            x1={tick.x1}
+            y1={tick.y1}
+            x2={tick.x2}
+            y2={tick.y2}
           />
         ))}
       </svg>
-      <span className="dial-word">{WORD[state]}</span>
+      <span className="dial-word">{words[state]}</span>
     </div>
   );
 }
 
-function Hero({ status, onCountryChange }: Pick<Props, "status" | "onCountryChange">) {
-  const countryLabel = status.countryCode
-    ? `${status.country || "未知"}（${status.countryCode}）`
+function Hero({ status, onCountryChange, lang, t }: Pick<Props, "status" | "onCountryChange" | "lang" | "t">) {
+  const countryLabel = status.country
+    ? lang === "zh"
+      ? `${status.country}（${status.countryCode ?? "—"}）`
+      : `${status.country} (${status.countryCode ?? "—"})`
     : "—";
-  const options = COUNTRIES.some(([c]) => c === status.allowedCountry)
-    ? COUNTRIES
-    : [...COUNTRIES, [status.allowedCountry, status.allowedCountry] as [string, string]];
-  const headline =
-    !status.blocked && status.blockError && (status.state === "blocked" || status.state === "unknown")
-      ? status.state === "blocked"
-        ? "VPN 已断开，但阻断规则未生效"
-        : "无法确认出口国家，且阻断规则未生效"
-      : HEADLINE[status.state];
+  const codes = COUNTRY_CODES.includes(status.allowedCountry)
+    ? COUNTRY_CODES
+    : [...COUNTRY_CODES, status.allowedCountry];
 
   return (
     <section className="hero" data-state={status.state} aria-live="polite">
-      <Dial state={status.state} />
+      <Dial state={status.state} t={t} />
       <div className="hero-body">
-        <h2 className="hero-title">{headline}</h2>
+        <h2 className="hero-title">{headlineFor(status, t)}</h2>
         <p className="hero-message">{status.message}</p>
         {status.blockError && <p className="block-error">{status.blockError}</p>}
         <dl className="facts">
           <div>
-            <dt>出口 IP</dt>
+            <dt>{t("egressIp")}</dt>
             <dd className="mono">{status.publicIp ?? "—"}</dd>
           </div>
           <div>
-            <dt>出口国家</dt>
+            <dt>{t("egressCountry")}</dt>
             <dd>{countryLabel}</dd>
           </div>
           <div>
-            <dt>允许的出口国家</dt>
+            <dt>{t("allowedCountry")}</dt>
             <dd>
               <select
                 className="select"
                 value={status.allowedCountry}
                 onChange={(e) => onCountryChange(e.target.value)}
               >
-                {options.map(([c, n]) => (
-                  <option key={c} value={c}>{n}（{c}）</option>
+                {codes.map((code) => (
+                  <option key={code} value={code}>
+                    {lang === "zh" ? `${countryName(code, lang)}（${code}）` : `${countryName(code, lang)} (${code})`}
+                  </option>
                 ))}
               </select>
             </dd>
           </div>
           <div>
-            <dt>检测节奏</dt>
-            <dd>每 {status.intervalSeconds} 秒 · 上次 {clock(status.checkedAt)}</dd>
+            <dt>{t("checkRhythm")}</dt>
+            <dd>
+              {t("everySecondsAgo", {
+                n: status.intervalSeconds,
+                time: clock(status.checkedAt, lang),
+              })}
+            </dd>
           </div>
         </dl>
       </div>
@@ -132,18 +145,18 @@ function Hero({ status, onCountryChange }: Pick<Props, "status" | "onCountryChan
   );
 }
 
-function SpoofStrip({ status }: { status: GuardStatus }) {
+function SpoofStrip({ status, t }: { status: GuardStatus; t: Translate }) {
   const { spoofReady, spoofTimezone, stableStreak, stableNeeded } = status;
   let tone = "wait";
   let text: string;
   if (spoofReady && spoofTimezone) {
     tone = "ok";
-    text = `时区伪装就绪：目标程序将以 ${spoofTimezone} 启动，与出口 IP 一致`;
+    text = t("spoofReady", { tz: spoofTimezone });
   } else if (status.state === "protected") {
-    text = `等待出口稳定 ${Math.min(stableStreak, stableNeeded)}/${stableNeeded}：同一 IP 连续检测通过后才允许带时区启动`;
+    text = t("spoofWaiting", { n: Math.min(stableStreak, stableNeeded), total: stableNeeded });
   } else {
     tone = "off";
-    text = "出口不在允许范围或无法确认，暂不允许带时区启动";
+    text = t("spoofOff");
   }
   return (
     <div className="spoof-strip" data-tone={tone}>
@@ -157,10 +170,12 @@ function TargetItem({
   row,
   status,
   actions,
+  t,
 }: {
   row: TargetRow;
   status: GuardStatus;
   actions: TargetActions;
+  t: Translate;
 }) {
   const launch = status.launches.find((l) => l.path.toLowerCase() === row.path.toLowerCase());
   const stale =
@@ -173,16 +188,16 @@ function TargetItem({
       <div className="target-line">
         <b>{row.name}</b>
         <span className="tags">
-          {row.builtin && <span className="tag">内置</span>}
-          {row.running && <span className="tag tag-live">运行中</span>}
-          {launch && !stale && <span className="tag tag-live">已用 {launch.timezone} 启动</span>}
-          {stale && <span className="tag tag-warn">出口已变，需重启</span>}
+          {row.builtin && <span className="tag">{t("builtin")}</span>}
+          {row.running && <span className="tag tag-live">{t("running")}</span>}
+          {launch && !stale && <span className="tag tag-live">{t("launchedWith", { tz: launch.timezone })}</span>}
+          {stale && <span className="tag tag-warn">{t("staleLaunch")}</span>}
         </span>
       </div>
       <span className="path mono" title={row.path}>{row.path}</span>
       <div className="target-ctl">
         {row.builtin ? (
-          <span className="muted">防火墙阻断：始终开启</span>
+          <span className="muted">{t("firewallAlways")}</span>
         ) : (
           <>
             <label className="check">
@@ -191,7 +206,7 @@ function TargetItem({
                 checked={row.guard}
                 onChange={(e) => actions.setFlags(row.path, e.target.checked, row.spoof)}
               />
-              断网时阻断
+              {t("blockOnDrop")}
             </label>
             <label className="check">
               <input
@@ -199,7 +214,7 @@ function TargetItem({
                 checked={row.spoof}
                 onChange={(e) => actions.setFlags(row.path, row.guard, e.target.checked)}
               />
-              时区伪装启动
+              {t("spoofLaunch")}
             </label>
           </>
         )}
@@ -208,14 +223,14 @@ function TargetItem({
           className="btn btn-small"
           type="button"
           disabled={!canLaunch}
-          title={canLaunch ? "" : "需要开启时区伪装，且出口稳定在允许国家"}
+          title={canLaunch ? "" : t("launchNeedSpoof")}
           onClick={() => actions.launch(row.path)}
         >
-          {status.spoofTimezone ? `以 ${status.spoofTimezone} 启动` : "带时区启动"}
+          {status.spoofTimezone ? t("launchWith", { tz: status.spoofTimezone }) : t("launchPlain")}
         </button>
         {!row.builtin && (
           <button className="btn btn-small btn-quiet" type="button" onClick={() => actions.remove(row.path)}>
-            移除
+            {t("remove")}
           </button>
         )}
       </div>
@@ -223,7 +238,7 @@ function TargetItem({
   );
 }
 
-function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetActions }) {
+function AddTarget({ status, actions, t }: { status: GuardStatus; actions: TargetActions; t: Translate }) {
   const [path, setPath] = useState("");
   const [guard, setGuard] = useState(true);
   const [spoof, setSpoof] = useState(true);
@@ -261,10 +276,10 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
     }
   }
 
-  const registered = new Set(status.targets.map((t) => t.path.toLowerCase()));
-  const q = filter.trim().toLowerCase();
+  const registered = new Set(status.targets.map((item) => item.path.toLowerCase()));
+  const query = filter.trim().toLowerCase();
   const shown = (procs ?? []).filter(
-    (p) => !registered.has(p.path.toLowerCase()) && (!q || `${p.name} ${p.path}`.toLowerCase().includes(q)),
+    (p) => !registered.has(p.path.toLowerCase()) && (!query || `${p.name} ${p.path}`.toLowerCase().includes(query)),
   );
 
   return (
@@ -273,30 +288,30 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
         <input
           className="input mono"
           value={path}
-          placeholder="程序完整路径，例如 C:\Tools\app.exe"
+          placeholder={t("pathPlaceholder")}
           spellCheck={false}
           onChange={(e) => setPath(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
         />
         <button className="btn" type="button" onClick={browse} disabled={picking}>
-          {picking ? "选择中…" : "浏览…"}
+          {picking ? t("browsing") : t("browse")}
         </button>
         <button className="btn btn-primary" type="button" onClick={submit} disabled={!path.trim()}>
-          添加
+          {t("add")}
         </button>
       </div>
       <div className="add-row add-opts">
         <label className="check">
           <input type="checkbox" checked={guard} onChange={(e) => setGuard(e.target.checked)} />
-          断网时阻断
+          {t("blockOnDrop")}
         </label>
         <label className="check">
           <input type="checkbox" checked={spoof} onChange={(e) => setSpoof(e.target.checked)} />
-          时区伪装启动
+          {t("spoofLaunch")}
         </label>
         <span className="ctl-gap" />
         <button className="btn btn-small" type="button" onClick={toggleProcs} disabled={loading}>
-          {loading ? "读取中…" : procs ? "收起进程列表" : "从运行中的进程选择"}
+          {loading ? t("loadingProcesses") : procs ? t("hideProcesses") : t("showProcesses")}
         </button>
       </div>
 
@@ -305,11 +320,11 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
           <input
             className="input"
             value={filter}
-            placeholder="按名称或路径筛选"
+            placeholder={t("filterProcesses")}
             onChange={(e) => setFilter(e.target.value)}
           />
           {shown.length === 0 ? (
-            <p className="empty">没有可添加的运行中程序。</p>
+            <p className="empty">{t("noProcesses")}</p>
           ) : (
             <ul className="proc-list">
               {shown.slice(0, 60).map((p) => (
@@ -328,36 +343,36 @@ function AddTarget({ status, actions }: { status: GuardStatus; actions: TargetAc
   );
 }
 
-function Targets({ status, actions }: { status: GuardStatus; actions: TargetActions }) {
+function Targets({ status, actions, t }: { status: GuardStatus; actions: TargetActions; t: Translate }) {
   const rows = status.targets;
-  const guarded = rows.filter((r) => r.guard).length;
+  const guarded = rows.filter((row) => row.guard).length;
   const blockFailed = !status.blocked && !!status.blockError && (status.state === "blocked" || status.state === "unknown");
   const tone = status.blocked || blockFailed || !!status.blockError ? "block" : guarded > 0 ? "ok" : "idle";
   const toneText = status.blocked
-    ? "阻断规则已生效"
+    ? t("rulesActive")
     : blockFailed
-      ? "阻断规则未生效"
+      ? t("rulesNotActive")
       : status.blockError
-        ? "阻断规则状态异常"
+        ? t("rulesAbnormal")
         : guarded > 0
-          ? "未阻断"
-          : "尚未登记程序路径";
+          ? t("notBlocked")
+          : t("noTargets");
 
   return (
     <section className="panel" aria-labelledby="targets-title">
       <div className="panel-head">
-        <h3 id="targets-title" className="panel-title">目标程序</h3>
-        <span className="muted">内置 codex.exe · claude.exe，可自行添加</span>
+        <h3 id="targets-title" className="panel-title">{t("targets")}</h3>
+        <span className="muted">{t("targetsHint")}</span>
       </div>
 
-      <SpoofStrip status={status} />
+      <SpoofStrip status={status} t={t} />
 
       {rows.length === 0 ? (
-        <p className="empty">还没有目标程序。启动一次 Codex / Claude 会自动登记，也可以在下方添加任意程序。</p>
+        <p className="empty">{t("targetsEmpty")}</p>
       ) : (
         <ul className="targets">
-          {rows.map((r) => (
-            <TargetItem key={r.path} row={r} status={status} actions={actions} />
+          {rows.map((row) => (
+            <TargetItem key={row.path} row={row} status={status} actions={actions} t={t} />
           ))}
         </ul>
       )}
@@ -365,29 +380,29 @@ function Targets({ status, actions }: { status: GuardStatus; actions: TargetActi
       <div className="rule-line" data-tone={tone}>
         <span className="rule-dot" aria-hidden="true" />
         <span>{toneText}</span>
-        <span className="muted">阻断 {guarded} 个 · 共 {rows.length} 个程序</span>
+        <span className="muted">{t("blockSummary", { n: guarded, total: rows.length })}</span>
       </div>
 
-      <AddTarget status={status} actions={actions} />
+      <AddTarget status={status} actions={actions} t={t} />
     </section>
   );
 }
 
-function Events({ logs }: { logs: LogEntry[] }) {
+function Events({ logs, lang, t }: { logs: LogEntry[]; lang: Lang; t: Translate }) {
   return (
     <section className="panel" aria-labelledby="events-title">
       <div className="panel-head">
-        <h3 id="events-title" className="panel-title">事件</h3>
-        <span className="muted">最近 30 条</span>
+        <h3 id="events-title" className="panel-title">{t("events")}</h3>
+        <span className="muted">{t("last30")}</span>
       </div>
       {logs.length === 0 ? (
-        <p className="empty">还没有事件。守护开始检测后，状态变化会记录在这里。</p>
+        <p className="empty">{t("eventsEmpty")}</p>
       ) : (
         <ol className="events">
-          {logs.slice(0, 30).map((l, i) => (
-            <li key={`${l.time}-${i}`} className={`ev ev-${l.level}`}>
-              <time className="mono">{clock(l.time)}</time>
-              <span className="ev-msg">{l.message}</span>
+          {logs.slice(0, 30).map((log, i) => (
+            <li key={`${log.time}-${i}`} className={`ev ev-${log.level}`}>
+              <time className="mono">{clock(log.time, lang)}</time>
+              <span className="ev-msg">{log.message}</span>
             </li>
           ))}
         </ol>
@@ -396,7 +411,14 @@ function Events({ logs }: { logs: LogEntry[] }) {
   );
 }
 
-function UpdateStrip({ update, onCheckUpdate, onInstallUpdate }: Pick<Props, "update" | "onCheckUpdate" | "onInstallUpdate">) {
+function UpdateStrip({
+  update,
+  onCheckUpdate,
+  onInstallUpdate,
+  lang,
+  t,
+  autoUpdate,
+}: Pick<Props, "update" | "onCheckUpdate" | "onInstallUpdate" | "lang" | "t" | "autoUpdate">) {
   if (update.phase === "idle") return null;
 
   let tone: "info" | "ok" | "warn" | "error" = "info";
@@ -405,31 +427,35 @@ function UpdateStrip({ update, onCheckUpdate, onInstallUpdate }: Pick<Props, "up
 
   switch (update.phase) {
     case "checking":
-      text = "正在检查更新…";
+      text = t("updateChecking");
       break;
     case "current":
       tone = "ok";
-      text = "已是最新版本";
+      text = t("updateCurrent");
       break;
     case "available":
       tone = "ok";
-      text = `发现新版本 v${update.version ?? ""}`;
-      action = { label: "立即更新", onClick: onInstallUpdate };
+      text = autoUpdate
+        ? t("updateAvailableAuto", { version: update.version ?? "" })
+        : t("updateAvailable", { version: update.version ?? "" });
+      if (!autoUpdate) action = { label: t("updateInstalling"), onClick: onInstallUpdate };
       break;
     case "downloading":
-      text = `正在下载更新 ${update.progress ?? 0}%`;
+      text = t("updateDownloading", { n: update.progress ?? 0 });
       break;
     case "installing":
-      text = "下载完成，正在安装并重启…";
+      text = t("updateInstallingPhase");
       break;
     case "done":
       tone = "ok";
-      text = "更新已安装";
+      text = t("updateDone");
       break;
     case "error":
       tone = "error";
-      text = `更新失败：${update.message ?? "未知错误"}`;
-      action = { label: "重试", onClick: onCheckUpdate };
+      text = t("updateError", {
+        message: localizeBackend(update.message, lang) ?? t("updateUnknownError"),
+      });
+      action = { label: t("updateRetry"), onClick: onCheckUpdate };
       break;
   }
 
@@ -446,10 +472,111 @@ function UpdateStrip({ update, onCheckUpdate, onInstallUpdate }: Pick<Props, "up
   );
 }
 
-export function Dashboard({
-  status, error, busy, appVersion, update, onCheckUpdate, onInstallUpdate, onCountryChange, onCheckNow, actions,
-}: Props) {
+function SettingsDialog({
+  lang,
+  t,
+  autoUpdate,
+  onAutoUpdateChange,
+  onLangChange,
+  onClose,
+  appVersion,
+  update,
+  onCheckUpdate,
+  onInstallUpdate,
+}: Pick<Props, "lang" | "t" | "autoUpdate" | "onAutoUpdateChange" | "onLangChange" | "appVersion" | "update" | "onCheckUpdate" | "onInstallUpdate"> & {
+  onClose: () => void;
+}) {
   const updateBusy = update.phase === "checking" || update.phase === "downloading" || update.phase === "installing";
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div className="modal-head">
+          <h3 id="settings-title" className="panel-title">{t("settingsTitle")}</h3>
+          <button className="btn btn-small btn-quiet" type="button" onClick={onClose} aria-label={t("settingsClose")}>
+            ✕
+          </button>
+        </div>
+
+        <section className="setting-section">
+          <h4>{t("interfaceLanguage")}</h4>
+          <div className="setting-row">
+            <select
+              id="setting-lang"
+              className="select"
+              value={lang}
+              onChange={(e) => onLangChange(e.target.value as Lang)}
+            >
+              <option value="zh">{t("chinese")}</option>
+              <option value="en">{t("english")}</option>
+            </select>
+          </div>
+          <p className="setting-hint">{t("languageHint")}</p>
+        </section>
+
+        <section className="setting-section">
+          <h4>{t("autoUpdate")}</h4>
+          <label className="check setting-check">
+            <input
+              type="checkbox"
+              checked={autoUpdate}
+              onChange={(e) => onAutoUpdateChange(e.target.checked)}
+            />
+            {t("autoUpdateLabel")}
+          </label>
+          <p className="setting-hint">{t("autoUpdateHint")}</p>
+        </section>
+
+        <section className="setting-section">
+          <h4>{t("updateSection")}</h4>
+          <p className="setting-hint">{t("updateSectionHint")}</p>
+          <div className="setting-row">
+            <span>{t("currentVersion")}</span>
+            <span className="mono">v{appVersion}</span>
+          </div>
+          <div className="setting-row">
+            <button className="btn btn-small" type="button" onClick={onCheckUpdate} disabled={updateBusy}>
+              {update.phase === "checking" ? t("checking") : t("checkButton")}
+            </button>
+          </div>
+          <UpdateStrip
+            update={update}
+            onCheckUpdate={onCheckUpdate}
+            onInstallUpdate={onInstallUpdate}
+            lang={lang}
+            t={t}
+            autoUpdate={autoUpdate}
+          />
+        </section>
+
+        <div className="modal-foot">
+          <button className="btn" type="button" onClick={onClose}>{t("settingsClose")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Dashboard({
+  status, error, busy, appVersion, update, lang, t, autoUpdate, onAutoUpdateChange, onLangChange,
+  onCheckUpdate, onInstallUpdate, onCountryChange, onCheckNow, actions,
+}: Props) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const updateBusy = update.phase === "checking" || update.phase === "downloading" || update.phase === "installing";
+
   return (
     <div className="app" data-state={status.state}>
       <header className="topbar">
@@ -459,28 +586,54 @@ export function Dashboard({
           <span className="brand-ver mono">v{appVersion}</span>
         </div>
         <div className="top-actions">
-          <button className="btn btn-small" type="button" onClick={onCheckUpdate} disabled={updateBusy}>
-            {update.phase === "checking" ? "检查中…" : "检查更新"}
+          <button
+            className="btn btn-small"
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            disabled={updateBusy}
+            title={t("settings")}
+          >
+            ⚙ {t("settings")}
           </button>
           <button className="btn" type="button" onClick={onCheckNow} disabled={busy}>
-            {busy ? "检测中…" : "立即检测"}
+            {busy ? t("checkingNow") : t("checkNow")}
           </button>
         </div>
       </header>
 
-      <UpdateStrip update={update} onCheckUpdate={onCheckUpdate} onInstallUpdate={onInstallUpdate} />
+      <UpdateStrip
+        update={update}
+        onCheckUpdate={onCheckUpdate}
+        onInstallUpdate={onInstallUpdate}
+        lang={lang}
+        t={t}
+        autoUpdate={autoUpdate}
+      />
       {error && <p className="notice" role="alert">{error}</p>}
 
-      <Hero status={status} onCountryChange={onCountryChange} />
+      <Hero status={status} onCountryChange={onCountryChange} lang={lang} t={t} />
 
       <div className="stack">
-        <Targets status={status} actions={actions} />
-        <Events logs={status.logs} />
+        <Targets status={status} actions={actions} t={t} />
+        <Events logs={status.logs} lang={lang} t={t} />
       </div>
 
-      <footer className="foot">
-        守护随登录自动运行，关闭窗口后在托盘中继续。阻断依靠 Windows 防火墙规则，安装时的管理员授权即用于此。时区伪装只作用于通过 ProxyGuard 启动的进程，不修改系统时区，也不改变真实出口 IP。
-      </footer>
+      <footer className="foot">{t("footerText")}</footer>
+
+      {settingsOpen && (
+        <SettingsDialog
+          lang={lang}
+          t={t}
+          autoUpdate={autoUpdate}
+          onAutoUpdateChange={onAutoUpdateChange}
+          onLangChange={onLangChange}
+          onClose={() => setSettingsOpen(false)}
+          appVersion={appVersion}
+          update={update}
+          onCheckUpdate={onCheckUpdate}
+          onInstallUpdate={onInstallUpdate}
+        />
+      )}
     </div>
   );
 }

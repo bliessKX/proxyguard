@@ -47,7 +47,7 @@
 
 ProxyGuard es un demonio de escritorio de Windows. Detecta continuamente el país de exportación de la red pública local. Una vez que descubre que la exportación no está dentro del rango permitido (generalmente debido a una desconexión de VPN o una falla de detección), inmediatamente escribe reglas de bloqueo de salida del Firewall de Windows para el programa de destino especificado y muestra un mensaje emergente; Una vez restaurada la exportación, las reglas se revocan automáticamente y el programa se vuelve a conectar a Internet.
 
-`codex.exe` y `claude.exe` están protegidos de forma predeterminada. A partir de 0.5.0, se puede agregar cualquier `.exe` y se proporciona "inicio de coherencia de zona horaria"; A partir de 0.5.1, se admiten actualizaciones automáticas con verificación de firma.
+`codex.exe` y `claude.exe` están protegidos de forma predeterminada. A partir de 0.5.0, se puede agregar cualquier `.exe` y se proporciona "inicio de coherencia de zona horaria"; A partir de 0.5.2, se admiten actualizaciones automáticas con verificación de firma.
 
 > [!IMPORTANTE]
 > Esta es una barrera de seguridad cerrada contra fallas **a nivel de programa**, no un interruptor a nivel de kernel sin fugas. El intervalo de detección es de 5 segundos, la escritura de reglas lleva tiempo y es posible que las conexiones establecidas no se interrumpan inmediatamente. Lea los límites conocidos antes de usarlo.
@@ -67,11 +67,11 @@ ProxyGuard es un demonio de escritorio de Windows. Detecta continuamente el paí
 
 ### 1. Instalación
 
-Descargue `ProxyGuard_0.5.1_x64-setup.exe` de [Versiones] (https://github.com/bliessKX/proxyguard/releases/latest) y ejecútelo, haga clic en "Sí" en la ventana emergente de UAC. Esta es la única autorización de administrador necesaria para escribir reglas de firewall y registrar tareas programadas de inicio automático.
+Descargue `ProxyGuard_0.5.2_x64-setup.exe` de [Versiones] (https://github.com/bliessKX/proxyguard/releases/latest) y ejecútelo, haga clic en "Sí" en la ventana emergente de UAC. Esta es la única autorización de administrador necesaria para escribir reglas de firewall y registrar tareas programadas de inicio automático.
 
 Una vez completada la instalación, el proceso del demonio se ejecuta automáticamente y el icono de la bandeja es permanente.
 
-> Usuarios que han instalado 0.5.0: 0.5.0 **no tiene un actualizador incorporado**, instalen 0.5.1 manualmente una vez y luego se actualizará automáticamente. Al desinstalar la versión anterior no se perderá la configuración (`guard.json` se encuentra en AppData).
+> Usuarios que han instalado 0.5.0: 0.5.0 **no tiene un actualizador incorporado**, instalen 0.5.2 manualmente una vez y luego se actualizará automáticamente. Al desinstalar la versión anterior no se perderá la configuración (`guard.json` se encuentra en AppData).
 
 ### 2. Establecer países de exportación permitidos
 
@@ -112,7 +112,7 @@ Después de pasar la determinación de estabilidad de exportación, el panel mue
 
 ## Actualización automática
 
-A partir de 0.5.1, la aplicación busca actualizaciones silenciosamente cuando se inicia y también puedes hacer clic manualmente en "Buscar actualizaciones" en la parte superior del panel. Después de descubrir la nueva versión, haga clic en "Actualizar ahora" para completar automáticamente la descarga, la verificación de la firma, la instalación y el reinicio.
+A partir de 0.5.2, la aplicación busca actualizaciones silenciosamente cuando se inicia y también puedes hacer clic manualmente en "Buscar actualizaciones" en la parte superior del panel. Después de descubrir la nueva versión, haga clic en "Actualizar ahora" para completar automáticamente la descarga, la verificación de la firma, la instalación y el reinicio.
 
 - Fuente de actualización: `https://github.com/bliessKX/proxyguard/releases/latest/download/latest.json`
 - Utilice la verificación de firma minisign del actualizador Tauri, la clave pública está integrada en `src-tauri/tauri.conf.json`.
@@ -122,7 +122,7 @@ El mantenedor lanza una nueva versión: modifique sincrónicamente los tres núm
 
 ## Documentación
 
-- [Historial de actualizaciones (CHANGELOG)](../CHANGELOG.md): el texto completo del archivo README original, que registra la descripción detallada y los cambios de cada versión de 0.3.0/0.4.0/0.5.0/0.5.1.
+- [Historial de actualizaciones (CHANGELOG)](../CHANGELOG.md): el texto completo del archivo README original, que registra la descripción detallada y los cambios de cada versión de 0.3.0/0.4.0/0.5.0/0.5.2.
 - [Documento en varios idiomas](README.md): traducción a 23 idiomas, incluidos inglés, chino tradicional y japonés.
 - Construir desde la fuente
 - límites conocidos
@@ -157,9 +157,9 @@ XXCÓDIGO1XX
 ## Preguntas frecuentes
 
 <details>
-<summary>¿Se puede actualizar 0.5.0 automáticamente a 0.5.1?</summary>
+<summary>¿Se puede actualizar 0.5.0 automáticamente a 0.5.2?</summary>
 
-No. 0.5.0 no tiene un actualizador incorporado. Instale 0.5.1 manualmente una vez y buscará actualizaciones automáticamente a partir de entonces. Las versiones a partir de 0.5.1 admiten actualizaciones automáticas.
+No. 0.5.0 no tiene un actualizador incorporado. Instale 0.5.2 manualmente una vez y buscará actualizaciones automáticamente a partir de entonces. Las versiones a partir de 0.5.2 admiten actualizaciones automáticas.
 
 </details>
 
